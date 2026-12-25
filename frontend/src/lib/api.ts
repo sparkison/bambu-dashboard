@@ -5,6 +5,7 @@ export type Tray = {
   type?: string
   name?: string
   code?: string | null
+  color_name?: string | null
   filament_id?: string | null
   color?: string | null
   colors?: string[]
@@ -92,6 +93,7 @@ export type Spool = {
   rfid: string | null
   filament_id: string | null
   tray_id_name: string | null
+  color_name: string | null
   vendor: string | null
   type: string | null
   name: string | null
@@ -134,6 +136,7 @@ export type Task = {
     name: string | null
     type: string | null
     color: string | null
+    color_name?: string | null
     grams: number
   }[]
   cost: TaskCost

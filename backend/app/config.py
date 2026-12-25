@@ -8,3 +8,8 @@ CLOUD_SYNC_INTERVAL = int(os.environ.get("CLOUD_SYNC_INTERVAL", "300"))
 DISCOVERY_ENABLED = os.environ.get("DISCOVERY", "true").lower() not in ("0", "false", "no")
 LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO").upper()
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
+# Bambu Studio's filament color table; set to "" to turn color names off.
+COLOR_NAMES_URL = os.environ.get(
+    "COLOR_NAMES_URL",
+    "https://raw.githubusercontent.com/bambulab/BambuStudio/master/resources/profiles/BBL/filament/filaments_color_codes.json",
+)

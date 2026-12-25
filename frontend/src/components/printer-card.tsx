@@ -273,9 +273,10 @@ function SlotTile({ tray: t, label }: { tray: Tray; label: string }) {
             <FilamentSwatch colors={t.colors ?? [t.color]} name={t.name} className="size-11" active={t.active} />
             <div className="min-w-0">
               <div className="font-medium text-muted-foreground">{label}</div>
-              <div className="truncate text-sm leading-tight font-medium" title={t.name}>
-                {t.name}
+              <div className="truncate text-sm leading-tight font-medium" title={t.color_name ?? t.name}>
+                {t.color_name ?? t.name}
               </div>
+              {t.color_name && <div className="truncate text-muted-foreground">{t.name}</div>}
             </div>
           </div>
           <div className="mt-auto flex flex-col gap-1">
@@ -295,7 +296,7 @@ function SlotTile({ tray: t, label }: { tray: Tray; label: string }) {
       <TooltipContent>
         <div className="flex flex-col gap-0.5">
           <span className="font-medium">
-            {t.name} {t.code ? `(${t.code})` : ""}
+            {[t.name, t.color_name].filter(Boolean).join(" · ")} {t.code ? `(${t.code})` : ""}
           </span>
           {remain != null && <span>{remain}% remaining</span>}
           {t.nozzle_temp?.[0] != null && (

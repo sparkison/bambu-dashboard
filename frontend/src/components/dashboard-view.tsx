@@ -8,7 +8,7 @@ import {
   Printer as PrinterIcon,
   Settings,
 } from "lucide-react"
-import { useMemo, useState } from "react"
+import { memo, useMemo, useState } from "react"
 import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from "recharts"
 
 import { FilamentSwatch } from "@/components/filament-swatch"
@@ -196,7 +196,7 @@ function StatLink({
 
 const costConfig = { cost: { label: "Cost", color: "var(--chart-1)" } } satisfies ChartConfig
 
-function DailyCostChart({
+const DailyCostChart = memo(function DailyCostChart({
   tasks,
   now,
   currency,
@@ -294,11 +294,11 @@ function DailyCostChart({
       </CardContent>
     </Card>
   )
-}
+})
 
 const gramsConfig = { grams: { label: "Filament", color: "var(--chart-1)" } } satisfies ChartConfig
 
-function MaterialChart({ tasks, now }: { tasks: Task[]; now: number }) {
+const MaterialChart = memo(function MaterialChart({ tasks, now }: { tasks: Task[]; now: number }) {
   const data = useMemo(() => {
     const totals = new Map<string, number>()
     for (const t of tasks) {
@@ -351,7 +351,7 @@ function MaterialChart({ tasks, now }: { tasks: Task[]; now: number }) {
                   )
                 }}
               />
-              <Bar dataKey="grams" fill="var(--color-grams)" radius={[0, 4, 4, 0]} maxBarSize={24}>
+              <Bar dataKey="grams" fill="var(--color-grams)" radius={[0, 4, 4, 0]} maxBarSize={24} isAnimationActive={false}>
                 <LabelList
                   dataKey="grams"
                   position="right"
@@ -367,7 +367,7 @@ function MaterialChart({ tasks, now }: { tasks: Task[]; now: number }) {
       </CardContent>
     </Card>
   )
-}
+})
 
 function EmptyChart() {
   return (
@@ -437,7 +437,10 @@ function RunningLow({ spools, onMore }: { spools: Spool[]; onMore: () => void })
               <FilamentSwatch colors={s.colors} name={s.name} className="size-8" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2 text-sm">
-                  <span className="truncate font-medium">{s.name}</span>
+                  <span className="truncate font-medium">
+                    {s.color_name ?? s.name}
+                    {s.color_name && <span className="font-normal text-muted-foreground"> · {s.name}</span>}
+                  </span>
                   <span className="text-red-600 tabular-nums dark:text-red-400">{formatGrams(s.net_weight)}</span>
                 </div>
                 <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">

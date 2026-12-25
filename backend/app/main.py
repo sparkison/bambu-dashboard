@@ -12,6 +12,7 @@ import asyncio
 
 from . import config, costs, makerworld
 from .auth import COOKIE, MAX_AGE, Auth
+from .colors import ColorNames
 from .cloud import CloudError
 from .db import Database
 from .printers import PrinterManager
@@ -23,6 +24,8 @@ log = logging.getLogger("bambu-dashboard")
 db = Database(config.DATA_DIR / "bambu-dashboard.db")
 printers = PrinterManager(db)
 auth = Auth(db)
+colors = ColorNames(config.COLOR_NAMES_URL, config.DATA_DIR / "filament_colors.json")
+printers.color_name = colors.lookup
 ADMIN = [Depends(auth.require)]
 cloud: CloudSync
 
@@ -33,9 +36,17 @@ async def lifespan(app: FastAPI):
     await printers.start(discovery=config.DISCOVERY_ENABLED)
     cloud = CloudSync(db, printers, config.BAMBU_API_URL, config.CLOUD_SYNC_INTERVAL)
     cloud.start()
+    color_task = asyncio.create_task(_refresh_colors())
     yield
+    color_task.cancel()
     await cloud.stop()
     await printers.stop()
+
+
+async def _refresh_colors():
+    while True:
+        await asyncio.to_thread(colors.refresh)  # no-op while the cached copy is fresh
+        await asyncio.sleep(6 * 3600)
 
 
 app = FastAPI(title="Bambu Dashboard", lifespan=lifespan)
@@ -143,6 +154,7 @@ def list_spools():
         s["in_printer"] = bool(s["in_printer"])
         s["depleted"] = bool(s["depleted"])
         s["sealed"] = bool(s["sealed"])
+        s["color_name"] = colors.lookup(s["filament_id"], s["tray_id_name"], s["colors"])
         out.append(s)
     return out
 
@@ -208,6 +220,7 @@ def list_tasks(limit: int = 500, offset: int = 0):
         t["cost"] = costs.task_cost(t, c, names, now)
         for f in t["filaments"]:
             f["name"] = names.get(f.get("filament_id") or "")
+            f["color_name"] = colors.lookup(f.get("filament_id"), None, [f["color"]] if f.get("color") else None)
     return tasks
 
 

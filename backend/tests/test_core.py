@@ -110,3 +110,22 @@ def test_makerworld_parse_and_normalize():
     assert prof["plates"][0]["thumbnail"].endswith("plate_1.png")
     # unknown profile id falls back to the model's default profile
     assert normalize(load("makerworld_design.json"), 999)["selected_profile_id"] == 1755878
+
+
+def test_color_names(tmp_path):
+    from app.colors import ColorNames
+
+    names = ColorNames("", tmp_path / "colors.json")
+    names.load([
+        {"fila_id": "GFA00", "color_code": "W1", "fila_color": ["#FFFFFFFF"], "fila_color_name": {"en": "Jade White"}},
+        {"fila_id": "GFA00", "color_code": "A1", "fila_color": ["#FF9016FF"], "fila_color_name": {"en": "Pumpkin Orange"}},
+        {"fila_id": "GFA05", "color_code": "M4", "fila_color": ["#7F3696FF", "#006EC9FF"],
+         "fila_color_name": {"en": "Aurora Purple"}},
+        {"fila_id": "GFG00", "color_code": "R00", "fila_color": ["#D6001CFF"], "fila_color_name": {"de": "Rot"}},
+    ])
+    assert names.lookup("GFA00", "A00-W01", ["#FFFFFFFF"]) == "Jade White"  # leading zero normalized
+    assert names.lookup(None, "A00-A1", None) == "Pumpkin Orange"  # filament id derived from the code
+    assert names.lookup("GFA05", None, ["#7f3696ff", "#006EC9"]) == "Aurora Purple"  # hex fallback
+    assert names.lookup("GFA00", "A00-Z9", ["#FF9016FF"]) == "Pumpkin Orange"  # unknown code, hex match
+    assert names.lookup("GFG00", "G00-R00", None) is None  # no English name
+    assert names.lookup(None, None, ["#FFFFFFFF"]) is None

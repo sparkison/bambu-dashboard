@@ -285,7 +285,7 @@ export function PrintsView() {
                                 </span>
                               </TooltipTrigger>
                               <TooltipContent>
-                                {f.name ?? f.type ?? "Filament"} · {formatGrams(f.grams)}
+                                {[f.name ?? f.type ?? "Filament", f.color_name].filter(Boolean).join(" · ")} · {formatGrams(f.grams)}
                               </TooltipContent>
                             </Tooltip>
                           ))}
@@ -370,7 +370,7 @@ function SelectionDialog({
     const raw = t.filaments.reduce((a, f) => a + f.grams, 0)
     const scale = raw > 0 ? t.cost.grams / raw : 0
     for (const f of t.filaments) {
-      const name = f.name ?? f.type ?? "Unknown filament"
+      const name = [f.name ?? f.type ?? "Unknown filament", f.color_name].filter(Boolean).join(" · ")
       const key = `${name}|${(f.color ?? "").toLowerCase()}`
       const entry = byFilament.get(key) ?? { key, name, color: f.color, grams: 0 }
       entry.grams += f.grams * scale

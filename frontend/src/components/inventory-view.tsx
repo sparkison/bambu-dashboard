@@ -27,6 +27,7 @@ type Group = {
   name: string
   type: string
   code: string | null
+  colorName: string | null
   colors: string[]
   spools: Spool[]
   grams: number
@@ -63,7 +64,7 @@ export function InventoryView() {
     return (spools ?? []).filter((s) => {
       if (!showEmpty && s.depleted) return false
       if (material !== "all" && s.type !== material) return false
-      if (q && ![s.name, s.type, s.tray_id_name, s.color].some((v) => v?.toLowerCase().includes(q))) return false
+      if (q && ![s.name, s.type, s.tray_id_name, s.color, s.color_name].some((v) => v?.toLowerCase().includes(q))) return false
       return true
     })
   }, [spools, query, material, showEmpty])
@@ -77,6 +78,7 @@ export function InventoryView() {
         name: s.name ?? s.type ?? "Unknown",
         type: s.type ?? "",
         code: s.tray_id_name,
+        colorName: s.color_name,
         colors: s.colors.length ? s.colors : [s.color ?? ""],
         spools: [],
         grams: 0,
@@ -87,7 +89,10 @@ export function InventoryView() {
     }
     const list = [...map.values()]
     list.forEach((g) => g.spools.sort((a, b) => Number(b.in_printer) - Number(a.in_printer) || (b.net_weight ?? 0) - (a.net_weight ?? 0)))
-    return list.sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name) || b.grams - a.grams)
+    return list.sort((a, b) => a.type.localeCompare(b.type) ||
+          a.name.localeCompare(b.name) ||
+          (a.colorName ?? "").localeCompare(b.colorName ?? "") ||
+          b.grams - a.grams)
   }, [filtered])
 
   const active = (spools ?? []).filter((s) => !s.depleted)
@@ -117,7 +122,7 @@ export function InventoryView() {
             {low.map((s) => (
               <div key={s.key} className="flex items-center gap-2 rounded-full border py-1 pr-3 pl-1 text-sm">
                 <FilamentSwatch colors={s.colors} name={s.name} className="size-7" hub={false} />
-                <span className="font-medium">{s.name}</span>
+                <span className="font-medium">{[s.color_name, s.name].filter(Boolean).join(" · ")}</span>
                 <span className="text-red-600 tabular-nums dark:text-red-400">{formatGrams(s.net_weight)}</span>
                 {where(s) && <Badge variant="outline">{where(s)}</Badge>}
               </div>
@@ -222,9 +227,9 @@ function GroupCard({
         <div className="flex items-center gap-3">
           <FilamentSwatch colors={g.colors} name={g.name} className="size-14" />
           <div className="min-w-0 flex-1">
-            <div className="truncate font-medium">{g.name}</div>
-            <div className="text-xs text-muted-foreground">
-              {[g.type, g.code].filter(Boolean).join(" · ")}
+            <div className="truncate font-medium">{g.colorName ?? g.name}</div>
+            <div className="truncate text-xs text-muted-foreground">
+              {[g.colorName ? g.name : g.type, g.code].filter(Boolean).join(" · ")}
             </div>
           </div>
           <div className="text-right">

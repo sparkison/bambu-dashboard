@@ -45,6 +45,7 @@ Printers announce themselves with UDP broadcasts, which a normal (bridged) Docke
 | `CLOUD_SYNC_INTERVAL` | `300` | Seconds between Bambu account syncs (prints also trigger a sync when they start and finish) |
 | `DISCOVERY` | `true` | Listen for printer broadcasts on UDP 2021 |
 | `BAMBU_API_URL` | `https://api.bambulab.com` | Bambu cloud API (China region accounts: `https://api.bambulab.cn`) |
+| `COLOR_NAMES_URL` | Bambu Studio's `filaments_color_codes.json` on GitHub | Source of filament color names ("Jade White"). Downloaded at startup, cached in `/data`, refreshed weekly. Set to empty to turn off. |
 | `LOG_LEVEL` | `INFO` | |
 
 ## How it works
@@ -54,6 +55,7 @@ Printers announce themselves with UDP broadcasts, which a normal (bridged) Docke
 | Live status, AMS slots | Each printer's local MQTT broker (`mqtts://<printer>:8883`, user `bblp`, password = access code). Read-only. |
 | Printer IP addresses | LAN discovery broadcasts (UDP 2021) |
 | Spool inventory, print history, printer list | Bambu cloud API (`api.bambulab.com`) |
+| Color names | Bambu Studio's color table (GitHub), matched by color code or hex value |
 
 The Bambu cloud API is **unofficial**. It's the API Bambu Studio and Handy use, documented by the community ([OpenBambuAPI](https://github.com/Doridian/OpenBambuAPI)). Bambu can change it without notice. If it breaks, live status keeps working, because that comes straight from the printer. Without an account, loaded RFID spools are still tracked locally from the AMS.
 

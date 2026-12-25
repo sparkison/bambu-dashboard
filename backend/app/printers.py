@@ -118,6 +118,8 @@ class PrinterManager:
         self._last_state: dict[str, str] = {}
         self._loop: asyncio.AbstractEventLoop | None = None
         self._tasks: list[asyncio.Task] = []
+        # Optional (filament_id, code, colors) -> color name lookup, see colors.ColorNames.lookup
+        self.color_name: Callable[[str | None, str | None, list[str] | None], str | None] | None = None
 
     async def start(self, discovery: bool) -> None:
         self._loop = asyncio.get_running_loop()
@@ -166,6 +168,12 @@ class PrinterManager:
                     "Waiting for IP address (not discovered yet)" if not p["host"] else
                     "Missing access code" if not p["access_code"] else None)
                 out.append(summarize(p, {}, False, None) | {"error_message": reason})
+        if self.color_name:
+            for summary in out:
+                trays = [t for unit in summary.get("ams") or [] for t in unit.get("trays") or []]
+                for t in trays + list(summary.get("external") or []):
+                    if not t.get("empty"):
+                        t["color_name"] = self.color_name(t.get("filament_id"), t.get("code"), t.get("colors"))
         return out
 
     def live_trays(self) -> dict[str, dict]:
