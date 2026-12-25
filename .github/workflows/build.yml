@@ -22,7 +22,7 @@ jobs:
       - name: Backend tests
         working-directory: backend
         run: |
-          pip install -r requirements.txt pytest
+          pip install -r requirements.txt pytest httpx
           pytest -q
 
       - uses: actions/setup-node@v4

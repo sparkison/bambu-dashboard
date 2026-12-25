@@ -205,6 +205,8 @@ export type MwModel = {
   selected_profile_id: number | null
 }
 
+export type AuthStatus = { required: boolean; authenticated: boolean }
+
 export type CatalogItem = {
   filamentVendor: string
   filamentType: string
@@ -259,6 +261,10 @@ export const api = {
   tasks: () => request<Task[]>("/api/tasks?limit=2000"),
   costs: () => request<CostsResponse>("/api/costs"),
   saveCosts: (c: CostSettings) => request<CostsResponse>("/api/costs", { method: "PUT", body: json(c) }),
+
+  auth: () => request<AuthStatus>("/api/auth"),
+  unlock: (password: string) => request<AuthStatus>("/api/auth/login", { method: "POST", body: json({ password }) }),
+  lock: () => request<AuthStatus>("/api/auth/logout", { method: "POST" }),
 
   makerworld: (url: string) => request<MwModel>(`/api/makerworld?url=${encodeURIComponent(url)}`),
 

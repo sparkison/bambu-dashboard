@@ -7,3 +7,4 @@ BAMBU_API_URL = os.environ.get("BAMBU_API_URL", "https://api.bambulab.com").rstr
 CLOUD_SYNC_INTERVAL = int(os.environ.get("CLOUD_SYNC_INTERVAL", "300"))
 DISCOVERY_ENABLED = os.environ.get("DISCOVERY", "true").lower() not in ("0", "false", "no")
 LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO").upper()
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")

@@ -1,4 +1,15 @@
-import { Calculator, CloudAlert, History, LayoutDashboard, Moon, Package, Printer, Settings, Sun } from "lucide-react"
+import {
+  Calculator,
+  CloudAlert,
+  History,
+  LayoutDashboard,
+  Lock,
+  Moon,
+  Package,
+  Printer,
+  Settings,
+  Sun,
+} from "lucide-react"
 import { useTheme } from "next-themes"
 import { Tabs as TabsPrimitive } from "radix-ui"
 import { useEffect, useState } from "react"
@@ -11,7 +22,7 @@ import { SettingsView } from "@/components/settings-view"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { useCloud, useLivePrinters, usePrinters } from "@/hooks/use-live"
+import { useAuth, useCloud, useLivePrinters, usePrinters } from "@/hooks/use-live"
 import { cn } from "@/lib/utils"
 
 const TABS = [
@@ -43,6 +54,8 @@ export default function App() {
   const { data: printers } = usePrinters()
   const { data: cloud } = useCloud()
   const { resolvedTheme, setTheme } = useTheme()
+  const { locked } = useAuth()
+  const iconFor = (id: Tab, icon: typeof Settings) => (id === "settings" && locked ? Lock : icon)
 
   const busy = printers?.filter((p) => p.busy).length ?? 0
   const online = printers?.filter((p) => p.connected).length ?? 0
@@ -63,11 +76,14 @@ export default function App() {
 
           {/* Desktop tabs */}
           <TabsList className="hidden md:inline-flex">
-            {TABS.map(({ id, label, icon: Icon }) => (
-              <TabsTrigger key={id} value={id}>
-                <Icon /> {label}
-              </TabsTrigger>
-            ))}
+            {TABS.map(({ id, label, icon }) => {
+              const Icon = iconFor(id, icon)
+              return (
+                <TabsTrigger key={id} value={id}>
+                  <Icon /> {label}
+                </TabsTrigger>
+              )
+            })}
           </TabsList>
 
           <div className="ml-auto flex items-center gap-2 text-sm text-muted-foreground sm:gap-3">
@@ -83,7 +99,9 @@ export default function App() {
                   {printers?.length ? `${online}/${printers.length} online` : live ? "Live" : "Connecting"}
                 </span>
               </TooltipTrigger>
-              <TooltipContent>{live ? "Receiving live updates" : "Reconnecting to the dashboard server…"}</TooltipContent>
+              <TooltipContent>
+                {live ? "Receiving live updates" : "Reconnecting to the dashboard server…"}
+              </TooltipContent>
             </Tooltip>
             <Button
               variant="ghost"
@@ -120,18 +138,21 @@ export default function App() {
         aria-label="Sections"
         className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
-        {TABS.map(({ id, label, icon: Icon }) => (
-          <TabsPrimitive.Trigger
-            key={id}
-            value={id}
-            className="flex flex-col items-center gap-1 py-2 text-[11px] font-medium text-muted-foreground transition-colors data-[state=active]:text-foreground"
-          >
-            <span className="flex h-7 w-12 items-center justify-center rounded-full transition-colors [[data-state=active]_&]:bg-muted">
-              <Icon className="size-5" />
-            </span>
-            {label}
-          </TabsPrimitive.Trigger>
-        ))}
+        {TABS.map(({ id, label, icon }) => {
+          const Icon = iconFor(id, icon)
+          return (
+            <TabsPrimitive.Trigger
+              key={id}
+              value={id}
+              className="flex flex-col items-center gap-1 py-2 text-[11px] font-medium text-muted-foreground transition-colors data-[state=active]:text-foreground"
+            >
+              <span className="flex h-7 w-12 items-center justify-center rounded-full transition-colors [[data-state=active]_&]:bg-muted">
+                <Icon className="size-5" />
+              </span>
+              {label}
+            </TabsPrimitive.Trigger>
+          )
+        })}
       </TabsPrimitive.List>
     </Tabs>
   )

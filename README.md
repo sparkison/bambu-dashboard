@@ -40,6 +40,7 @@ Printers announce themselves with UDP broadcasts, which a normal (bridged) Docke
 | Variable | Default | |
 |---|---|---|
 | `PORT` | `8000` | Web UI port |
+| `ADMIN_PASSWORD` | *(none)* | Locks everything that changes data (printer setup, costs, Bambu account, adding/removing spools) behind a password. Viewing stays open. Unlocking lasts 30 days per browser. |
 | `DATA_DIR` | `/data` | Where the SQLite database lives |
 | `CLOUD_SYNC_INTERVAL` | `300` | Seconds between Bambu account syncs (prints also trigger a sync when they start and finish) |
 | `DISCOVERY` | `true` | Listen for printer broadcasts on UDP 2021 |
@@ -56,7 +57,7 @@ Printers announce themselves with UDP broadcasts, which a normal (bridged) Docke
 
 The Bambu cloud API is **unofficial**. It's the API Bambu Studio and Handy use, documented by the community ([OpenBambuAPI](https://github.com/Doridian/OpenBambuAPI)). Bambu can change it without notice. If it breaks, live status keeps working, because that comes straight from the printer. Without an account, loaded RFID spools are still tracked locally from the AMS.
 
-**Security:** the dashboard has no login of its own and is meant for your home network only. Don't expose it to the internet without putting authentication in front of it (e.g. a reverse proxy with auth, Tailscale, or Cloudflare Access). Printer access codes and the Bambu token are stored in the SQLite database under `/data`.
+**Security:** set `ADMIN_PASSWORD` so others on your network can view but not change settings. The dashboard is still meant for your home network only. Don't expose it to the internet without putting authentication in front of it (e.g. a reverse proxy with auth, Tailscale, or Cloudflare Access). Printer access codes and the Bambu token are stored in the SQLite database under `/data`.
 
 ## Development
 

@@ -10,6 +10,7 @@ services:
     network_mode: host
     environment:
       PORT: "8000"              # web UI port on the host
+      # ADMIN_PASSWORD: "change-me"   # require a password to change settings
       # CLOUD_SYNC_INTERVAL: "300"
       # DISCOVERY: "false"
     volumes:

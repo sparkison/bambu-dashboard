@@ -62,3 +62,10 @@ export function useSpools() {
 export function useCosts() {
   return useQuery({ queryKey: ["costs"], queryFn: api.costs })
 }
+
+/** Whether settings are password-protected, and whether this browser has unlocked them. */
+export function useAuth() {
+  const q = useQuery({ queryKey: ["auth"], queryFn: api.auth, staleTime: 60_000 })
+  const locked = !!q.data?.required && !q.data.authenticated
+  return { ...q, locked, required: !!q.data?.required }
+}

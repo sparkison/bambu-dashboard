@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Cloud, CloudOff, Loader2, Pencil, Plus, Radar, RefreshCw, Trash2 } from "lucide-react"
+import { Cloud, CloudOff, Loader2, Lock, LockOpen, Pencil, Plus, Radar, RefreshCw, Trash2 } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
 
@@ -8,21 +8,90 @@ import { CostSettingsCard } from "@/components/cost-settings"
 import { PrinterDialog, type PrinterDraft } from "@/components/printer-dialog"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
+import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
-import { useCloud } from "@/hooks/use-live"
+import { useAuth, useCloud } from "@/hooks/use-live"
 import { api, type PrinterConfig } from "@/lib/api"
 import { formatDate, formatRelative } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 export function SettingsView() {
+  const qc = useQueryClient()
+  const { locked, required, isLoading } = useAuth()
+  const lock = useMutation({
+    mutationFn: api.lock,
+    onSuccess: (s) => {
+      qc.setQueryData(["auth"], s)
+      toast.success("Settings locked")
+    },
+  })
+
+  if (isLoading) return null
+  if (locked) return <UnlockCard />
+
   return (
     <div className="flex flex-col gap-6">
+      {required && (
+        <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/40 px-4 py-2 text-sm text-muted-foreground">
+          <span className="flex items-center gap-2">
+            <LockOpen className="size-4" /> Settings are unlocked in this browser.
+          </span>
+          <Button variant="outline" size="sm" onClick={() => lock.mutate()}>
+            <Lock /> Lock
+          </Button>
+        </div>
+      )}
       <AccountCard />
       <PrintersCard />
       <CostSettingsCard />
     </div>
+  )
+}
+
+function UnlockCard() {
+  const qc = useQueryClient()
+  const [password, setPassword] = useState("")
+  const unlock = useMutation({
+    mutationFn: () => api.unlock(password),
+    onSuccess: (s) => {
+      qc.setQueryData(["auth"], s)
+      setPassword("")
+    },
+  })
+
+  return (
+    <Card className="mx-auto w-full max-w-sm">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Lock className="size-5" /> Settings are locked
+        </CardTitle>
+        <CardDescription>Enter the admin password to change printers, costs or the Bambu account.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (password) unlock.mutate()
+          }}
+        >
+          <Input
+            type="password"
+            autoComplete="current-password"
+            placeholder="Password"
+            autoFocus
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          {unlock.isError && <p className="text-sm text-destructive">{unlock.error.message}</p>}
+          <Button type="submit" disabled={!password || unlock.isPending}>
+            {unlock.isPending && <Loader2 className="animate-spin" />} Unlock
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
   )
 }
 

@@ -3,7 +3,7 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 import asyncio
 
 from . import config, costs, makerworld
+from .auth import COOKIE, MAX_AGE, Auth
 from .cloud import CloudError
 from .db import Database
 from .printers import PrinterManager
@@ -21,6 +22,8 @@ log = logging.getLogger("bambu-dashboard")
 
 db = Database(config.DATA_DIR / "bambu-dashboard.db")
 printers = PrinterManager(db)
+auth = Auth(db)
+ADMIN = [Depends(auth.require)]
 cloud: CloudSync
 
 
@@ -71,7 +74,7 @@ class PrinterIn(BaseModel):
     enabled: bool | None = None
 
 
-@app.post("/api/printers")
+@app.post("/api/printers", dependencies=ADMIN)
 def save_printer(body: PrinterIn):
     serial = body.serial.strip().upper()
     existing = db.printer(serial)
@@ -91,7 +94,7 @@ def save_printer(body: PrinterIn):
     return {"ok": True}
 
 
-@app.delete("/api/printers/{serial}")
+@app.delete("/api/printers/{serial}", dependencies=ADMIN)
 def delete_printer(serial: str):
     p = db.printer(serial)
     if not p:
@@ -158,7 +161,7 @@ class SpoolIn(BaseModel):
     quantity: int = Field(default=1, ge=1, le=50)
 
 
-@app.post("/api/spools")
+@app.post("/api/spools", dependencies=ADMIN)
 def add_spools(body: SpoolIn):
     color = body.color if len(body.color) == 9 else body.color + "FF"
     rows = [{
@@ -174,7 +177,7 @@ def add_spools(body: SpoolIn):
     return {"ok": True, "added": len(rows)}
 
 
-@app.delete("/api/spools/{key:path}")
+@app.delete("/api/spools/{key:path}", dependencies=ADMIN)
 def delete_spool(key: str):
     if not key.startswith(("manual:", "local:")):
         raise HTTPException(400, "Spools from your Bambu account are managed in Bambu Studio / Handy.")
@@ -214,7 +217,7 @@ def get_costs():
     return {"settings": c, "hourly": costs.hourly_rate(c), "defaults": costs.DEFAULT_COSTS}
 
 
-@app.put("/api/costs")
+@app.put("/api/costs", dependencies=ADMIN)
 def put_costs(body: dict):
     allowed = {k: v for k, v in body.items() if k in costs.DEFAULT_COSTS}
     db.set_setting("costs", costs.merged(allowed))
@@ -248,7 +251,7 @@ def cloud_status():
     return cloud.status()
 
 
-@app.post("/api/cloud/login")
+@app.post("/api/cloud/login", dependencies=ADMIN)
 async def cloud_login(body: LoginIn):
     try:
         return await cloud.login(body.email.strip(), body.password)
@@ -256,7 +259,7 @@ async def cloud_login(body: LoginIn):
         raise HTTPException(400, str(e))
 
 
-@app.post("/api/cloud/verify")
+@app.post("/api/cloud/verify", dependencies=ADMIN)
 async def cloud_verify(body: CodeIn):
     try:
         return await cloud.verify(body.code.strip())
@@ -264,18 +267,45 @@ async def cloud_verify(body: CodeIn):
         raise HTTPException(400, str(e))
 
 
-@app.post("/api/cloud/logout")
+@app.post("/api/cloud/logout", dependencies=ADMIN)
 def cloud_logout():
     cloud.logout()
     return {"ok": True}
 
 
-@app.post("/api/cloud/sync")
+@app.post("/api/cloud/sync", dependencies=ADMIN)
 async def cloud_sync():
     if not cloud.status()["connected"]:
         raise HTTPException(400, "Not connected to a Bambu account")
     await cloud.sync()
     return cloud.status()
+
+
+# --- admin lock ------------------------------------------------------------------------
+class PasswordIn(BaseModel):
+    password: str
+
+
+@app.get("/api/auth")
+def auth_status(request: Request):
+    return {"required": auth.required, "authenticated": auth.authenticated(request)}
+
+
+@app.post("/api/auth/login")
+async def auth_login(body: PasswordIn, response: Response):
+    if not auth.required:
+        return {"required": False, "authenticated": True}
+    if not auth.check_password(body.password):
+        await asyncio.sleep(1)  # slow down guessing
+        raise HTTPException(401, "Wrong password")
+    response.set_cookie(COOKIE, auth.make_token(), max_age=MAX_AGE, httponly=True, samesite="strict")
+    return {"required": True, "authenticated": True}
+
+
+@app.post("/api/auth/logout")
+def auth_logout(response: Response):
+    response.delete_cookie(COOKIE)
+    return {"required": auth.required, "authenticated": not auth.required}
 
 
 @app.get("/api/health")

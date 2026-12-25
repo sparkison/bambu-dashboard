@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { usePrinters, useSpools } from "@/hooks/use-live"
+import { useAuth, usePrinters, useSpools } from "@/hooks/use-live"
 import { api, type Spool } from "@/lib/api"
 import { formatGrams, slotLabel } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -48,6 +48,7 @@ export function InventoryView() {
   const [material, setMaterial] = useState("all")
   const [showEmpty, setShowEmpty] = useState(false)
   const [adding, setAdding] = useState(false)
+  const { locked } = useAuth()
 
   const printerNames = new Map((printers ?? []).map((p) => [p.serial, p.name]))
   const multiplePrinters = (printers?.length ?? 0) > 1
@@ -152,9 +153,11 @@ export function InventoryView() {
           <Switch id="show-empty" checked={showEmpty} onCheckedChange={setShowEmpty} />
           <Label htmlFor="show-empty">Show used up</Label>
         </div>
-        <Button onClick={() => setAdding(true)}>
-          <Plus /> Add spools
-        </Button>
+        {!locked && (
+          <Button onClick={() => setAdding(true)}>
+            <Plus /> Add spools
+          </Button>
+        )}
       </div>
 
       {groups.length === 0 ? (
@@ -166,7 +169,7 @@ export function InventoryView() {
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {groups.map((g) => (
-            <GroupCard key={g.key} group={g} where={where} />
+            <GroupCard key={g.key} group={g} where={where} editable={!locked} />
           ))}
         </div>
       )}
@@ -192,7 +195,15 @@ function StatCard({ icon: Icon, label, value, warn }: { icon: typeof Package; la
   )
 }
 
-function GroupCard({ group: g, where }: { group: Group; where: (s: Spool) => string | null }) {
+function GroupCard({
+  group: g,
+  where,
+  editable,
+}: {
+  group: Group
+  where: (s: Spool) => string | null
+  editable: boolean
+}) {
   const qc = useQueryClient()
   const remove = useMutation({
     mutationFn: api.deleteSpool,
@@ -240,7 +251,7 @@ function GroupCard({ group: g, where }: { group: Group; where: (s: Spool) => str
                 <div className="flex w-20 justify-end gap-1">
                   {location && <Badge variant="secondary">{location}</Badge>}
                   {s.sealed && <Badge variant="outline">Sealed</Badge>}
-                  {s.source !== "cloud" && !location && (
+                  {editable && s.source !== "cloud" && !location && (
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <button
