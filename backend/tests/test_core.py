@@ -87,3 +87,26 @@ def test_parse_ssdp():
     assert info["serial"] == "01P00A000000001" and info["host"] == "10.0.0.5"
     assert model_name(info["model"]) == "P2S" and model_name("N7-V2") == "P2S"
     assert parse_ssdp("NOTIFY * HTTP/1.1\r\nNT: upnp:rootdevice\r\n") is None
+
+
+def test_makerworld_parse_and_normalize():
+    from app.makerworld import MakerWorldError, normalize, parse_url
+
+    url = "https://makerworld.com/en/models/1659983-the-great-wave-bookmark-3-options?from=recommend#profileId-1755904"
+    assert parse_url(url) == (1659983, 1755904)
+    assert parse_url("https://makerworld.com/models/42") == (42, None)
+    try:
+        parse_url("https://example.com/foo")
+        raise AssertionError("expected MakerWorldError")
+    except MakerWorldError:
+        pass
+
+    m = normalize(load("makerworld_design.json"), 1755904)
+    assert m["selected_profile_id"] == 1755904
+    prof = next(p for p in m["profiles"] if p["id"] == 1755904)
+    assert prof["seconds"] == 15224 and prof["grams"] == 48
+    assert [p["name"] for p in prof["plates"]] == ["Sunlight", "Moonlight", "No Light"]
+    assert sum(f["grams"] for f in prof["plates"][0]["filaments"]) == 20
+    assert prof["plates"][0]["thumbnail"].endswith("plate_1.png")
+    # unknown profile id falls back to the model's default profile
+    assert normalize(load("makerworld_design.json"), 999)["selected_profile_id"] == 1755878

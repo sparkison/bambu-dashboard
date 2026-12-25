@@ -100,14 +100,44 @@ export function PrintsView() {
         />
       </div>
 
-      <Card className="py-0">
+      {/* Phones: compact list */}
+      <Card className="gap-0 py-0 md:hidden">
+        {filtered.slice(0, shown).map((t) => (
+          <div key={t.id} className="flex items-center gap-3 border-b p-3 last:border-0">
+            {t.cover ? (
+              <img src={t.cover} alt="" loading="lazy" className="size-12 shrink-0 rounded-md bg-muted object-cover" />
+            ) : (
+              <div className="size-12 shrink-0 rounded-md bg-muted" />
+            )}
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-medium">{t.title ?? "Untitled"}</div>
+              <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span className="flex -space-x-1.5">
+                  {t.filaments.map((f, i) => (
+                    <FilamentSwatch key={i} colors={[f.color]} name={f.name} className="size-4" hub={false} />
+                  ))}
+                </span>
+                <span className="truncate tabular-nums">
+                  {formatDate(t.start_time)} · {formatDuration(t.cost.hours * 60)} · {formatGrams(t.cost.grams)}
+                </span>
+              </div>
+            </div>
+            <div className="flex shrink-0 flex-col items-end gap-1">
+              <span className="text-sm font-medium tabular-nums">{formatMoney(t.cost.total, currency)}</span>
+              {statusBadge(t)}
+            </div>
+          </div>
+        ))}
+      </Card>
+
+      <Card className="hidden py-0 md:flex">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead className="w-16" />
               <TableHead>Print</TableHead>
-              <TableHead className="hidden md:table-cell">Started</TableHead>
-              <TableHead className="hidden sm:table-cell">Time</TableHead>
+              <TableHead>Started</TableHead>
+              <TableHead>Time</TableHead>
               <TableHead>Filament</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Cost</TableHead>
@@ -133,8 +163,8 @@ export function PrintsView() {
                       .join(" · ")}
                   </div>
                 </TableCell>
-                <TableCell className="hidden text-muted-foreground md:table-cell">{formatDate(t.start_time)}</TableCell>
-                <TableCell className="hidden tabular-nums sm:table-cell">{formatDuration(t.cost.hours * 60)}</TableCell>
+                <TableCell className="text-muted-foreground">{formatDate(t.start_time)}</TableCell>
+                <TableCell className="tabular-nums">{formatDuration(t.cost.hours * 60)}</TableCell>
                 <TableCell>
                   <div className="flex items-center gap-2">
                     <div className="flex -space-x-1.5">
@@ -142,7 +172,7 @@ export function PrintsView() {
                         <Tooltip key={i}>
                           <TooltipTrigger asChild>
                             <span>
-                              <FilamentSwatch colors={[f.color]} className="size-5" />
+                              <FilamentSwatch colors={[f.color]} name={f.name} className="size-6" hub={false} />
                             </span>
                           </TooltipTrigger>
                           <TooltipContent>

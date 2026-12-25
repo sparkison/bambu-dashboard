@@ -4,7 +4,7 @@ import { useMemo, useState } from "react"
 import { toast } from "sonner"
 
 import { AddSpoolDialog } from "@/components/add-spool-dialog"
-import { FilamentSwatch } from "@/components/filament-swatch"
+import { FilamentBand, FilamentSwatch } from "@/components/filament-swatch"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -115,7 +115,7 @@ export function InventoryView() {
           <div className="flex flex-wrap gap-2">
             {low.map((s) => (
               <div key={s.key} className="flex items-center gap-2 rounded-full border py-1 pr-3 pl-1 text-sm">
-                <FilamentSwatch colors={s.colors} className="size-6" />
+                <FilamentSwatch colors={s.colors} name={s.name} className="size-7" hub={false} />
                 <span className="font-medium">{s.name}</span>
                 <span className="text-red-600 tabular-nums dark:text-red-400">{formatGrams(s.net_weight)}</span>
                 {where(s) && <Badge variant="outline">{where(s)}</Badge>}
@@ -205,10 +205,11 @@ function GroupCard({ group: g, where }: { group: Group; where: (s: Spool) => str
   const count = g.spools.filter((s) => !s.depleted).length
 
   return (
-    <Card className="gap-3 py-4">
+    <Card className="gap-3 overflow-hidden pt-0 pb-4">
+      <FilamentBand colors={g.colors} name={g.name} className="h-2.5" />
       <CardContent className="flex flex-col gap-3 px-4">
         <div className="flex items-center gap-3">
-          <FilamentSwatch colors={g.colors} className="size-10" />
+          <FilamentSwatch colors={g.colors} name={g.name} className="size-14" />
           <div className="min-w-0 flex-1">
             <div className="truncate font-medium">{g.name}</div>
             <div className="text-xs text-muted-foreground">

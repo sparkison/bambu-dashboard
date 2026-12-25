@@ -11,15 +11,8 @@ import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
 import { useCosts, useSpools } from "@/hooks/use-live"
 import { api, type CostSettings } from "@/lib/api"
+import { hourlyRate } from "@/lib/costs"
 import { formatMoney } from "@/lib/format"
-
-function hourly(c: CostSettings) {
-  const watts = c.printer_watts + (c.drying_while_printing ? c.drying_watts : 0)
-  const electricity = (watts / 1000) * c.electricity_rate
-  const depreciation = c.printer_life_hours ? c.printer_price / c.printer_life_hours : 0
-  const maintenance = c.maintenance.reduce((s, m) => s + (m.hours ? m.cost / m.hours : 0), 0)
-  return { electricity, depreciation, maintenance, total: electricity + depreciation + maintenance }
-}
 
 export function CostSettingsCard() {
   const qc = useQueryClient()
@@ -45,7 +38,7 @@ export function CostSettingsCard() {
   )
 
   if (!c || !data) return null
-  const rate = hourly(c)
+  const rate = hourlyRate(c)
   const set = <K extends keyof CostSettings>(k: K, v: CostSettings[K]) => setC({ ...c, [k]: v })
   const cur = c.currency
   const unpriced = productNames.filter((n) => !(n in c.filament_prices))

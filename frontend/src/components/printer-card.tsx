@@ -39,9 +39,38 @@ function statusOf(p: Printer) {
   return STATUS[p.state] ?? { label: "Unknown", className: "bg-muted text-muted-foreground" }
 }
 
-export function PrinterCard({ printer: p, task, currency }: { printer: Printer; task?: Task; currency: string }) {
+export function PrinterCard({
+  printer: p,
+  task,
+  currency,
+  wide = false,
+}: {
+  printer: Printer
+  task?: Task
+  currency: string
+  /** Side-by-side layout (job left, AMS right) for when a printer has the full width. */
+  wide?: boolean
+}) {
   const status = statusOf(p)
-  const active = p.busy
+  const hasSpools = p.ams.length > 0 || p.external.length > 0
+
+  const spools = (
+    <div className="flex flex-col gap-4">
+      {p.ams.map((unit) => (
+        <AmsSection key={unit.id} unit={unit} count={p.ams.length} />
+      ))}
+      {p.external.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <div className="text-xs font-medium tracking-wide text-muted-foreground uppercase">External spool</div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {p.external.map((t, i) => (
+              <SlotTile key={i} tray={t} label="Ext" />
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
 
   return (
     <Card className="gap-4">
@@ -50,44 +79,36 @@ export function PrinterCard({ printer: p, task, currency }: { printer: Printer; 
           <PrinterIcon className="size-5 text-muted-foreground" />
           {p.name}
         </CardTitle>
-        <CardDescription>
-          {[p.model, p.host].filter(Boolean).join(" · ") || p.serial}
-        </CardDescription>
+        <CardDescription>{[p.model, p.host].filter(Boolean).join(" · ") || p.serial}</CardDescription>
         <CardAction>
           <Badge className={cn("h-6 px-2.5 text-xs", status.className)}>{status.label}</Badge>
         </CardAction>
       </CardHeader>
 
-      <CardContent className="flex flex-col gap-4">
+      <CardContent>
         {!p.connected ? (
           <div className="flex items-start gap-3 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
             <WifiOff className="mt-0.5 size-4 shrink-0" />
             <span>{p.error_message ?? "Connecting to printer…"}</span>
           </div>
         ) : (
-          <>
-            <JobSection printer={p} task={task} currency={currency} active={active} />
-            {p.error ? (
-              <div className="flex items-center gap-2 rounded-md bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">
-                <AlertTriangle className="size-4" /> Printer reported error code {p.error}
-              </div>
-            ) : null}
-            <Temps printer={p} />
-            {(p.ams.length > 0 || p.external.length > 0) && <Separator />}
-            {p.ams.map((unit) => (
-              <AmsSection key={unit.id} unit={unit} count={p.ams.length} />
-            ))}
-            {p.external.length > 0 && (
-              <div className="flex flex-col gap-2">
-                <div className="text-xs font-medium tracking-wide text-muted-foreground uppercase">External spool</div>
-                <div className="grid grid-cols-4 gap-2">
-                  {p.external.map((t, i) => (
-                    <SlotTile key={i} tray={t} label="Ext" />
-                  ))}
+          <div className={cn("grid gap-4", wide && hasSpools && "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-8")}>
+            <div className="flex flex-col gap-4">
+              <JobSection printer={p} task={task} currency={currency} active={p.busy} />
+              {p.error ? (
+                <div className="flex items-center gap-2 rounded-md bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">
+                  <AlertTriangle className="size-4" /> Printer reported error code {p.error}
                 </div>
-              </div>
+              ) : null}
+              <Temps printer={p} />
+            </div>
+            {hasSpools && (
+              <>
+                <Separator className={cn(wide && "lg:hidden")} />
+                {spools}
+              </>
             )}
-          </>
+          </div>
         )}
       </CardContent>
     </Card>
@@ -108,8 +129,11 @@ function JobSection({
   const percent = p.job.percent ?? 0
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <div className="min-w-0">
+      <div className="flex items-center justify-between gap-3">
+        {task?.cover && (
+          <img src={task.cover} alt="" className="size-16 shrink-0 rounded-lg bg-muted object-cover" />
+        )}
+        <div className="min-w-0 flex-1">
           <div className="text-xs text-muted-foreground">{active ? "Now printing" : "Last job"}</div>
           <div className="truncate font-medium" title={p.job.name ?? undefined}>
             {p.job.name ?? "No recent job"}
@@ -241,16 +265,18 @@ function SlotTile({ tray: t, label }: { tray: Tray; label: string }) {
       <TooltipTrigger asChild>
         <div
           className={cn(
-            "flex min-h-24 flex-col gap-1.5 rounded-lg border p-2 text-xs transition-colors",
+            "flex min-h-24 flex-col gap-2.5 rounded-lg border p-2.5 text-xs transition-colors",
             t.active && "border-primary bg-primary/5",
           )}
         >
-          <div className="flex items-center justify-between">
-            <span className="font-medium text-muted-foreground">{label}</span>
-            <FilamentSwatch colors={t.colors ?? [t.color]} className="size-6" active={t.active} />
-          </div>
-          <div className="truncate leading-tight font-medium" title={t.name}>
-            {t.name}
+          <div className="flex items-center gap-2.5">
+            <FilamentSwatch colors={t.colors ?? [t.color]} name={t.name} className="size-11" active={t.active} />
+            <div className="min-w-0">
+              <div className="font-medium text-muted-foreground">{label}</div>
+              <div className="truncate text-sm leading-tight font-medium" title={t.name}>
+                {t.name}
+              </div>
+            </div>
           </div>
           <div className="mt-auto flex flex-col gap-1">
             {remain != null ? (

@@ -6,6 +6,7 @@ A self-hosted dashboard for Bambu Lab 3D printers. Runs as a single Docker conta
 - **AMS at a glance:** what's loaded in every slot, with color, material, grams left, and AMS humidity and temperature.
 - **Filament inventory:** every spool you've ever loaded, synced from your Bambu account, grouped by product and color, with a "running low" list. Sealed spools that haven't been loaded yet can be added by hand.
 - **Print history & costs:** every print with filament used, run time, and a cost estimate based on your electricity rate, machine depreciation, wear parts and filament prices. Failed prints are charged for the part that actually printed.
+- **Cost calculator:** paste a MakerWorld model link to pull in each plate's print time and filament use, or enter times and grams by hand, and get a cost as you type.
 
 ## Quick start (Docker Compose)
 

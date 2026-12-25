@@ -43,7 +43,7 @@ def cloud_spool_row(h: dict) -> dict:
         "tray_id_name": h.get("trayIdName") or None,
         "vendor": h.get("filamentVendor"),
         "type": h.get("filamentType"),
-        "name": h.get("displayName") or h.get("filamentName"),
+        "name": h.get("filamentName") or h.get("displayName"),
         "color": h.get("color"),
         "colors": h.get("colors") or ([h["color"]] if h.get("color") else []),
         "net_weight": h.get("netWeight"),

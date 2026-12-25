@@ -1,9 +1,11 @@
-import { CloudAlert, History, Moon, Package, Printer, Settings, Sun } from "lucide-react"
+import { Calculator, CloudAlert, History, LayoutDashboard, Moon, Package, Printer, Settings, Sun } from "lucide-react"
 import { useTheme } from "next-themes"
+import { Tabs as TabsPrimitive } from "radix-ui"
 import { useEffect, useState } from "react"
 
+import { CalculatorView } from "@/components/calculator-view"
+import { DashboardView } from "@/components/dashboard-view"
 import { InventoryView } from "@/components/inventory-view"
-import { PrintersView } from "@/components/printers-view"
 import { PrintsView } from "@/components/prints-view"
 import { SettingsView } from "@/components/settings-view"
 import { Button } from "@/components/ui/button"
@@ -12,13 +14,19 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useCloud, useLivePrinters, usePrinters } from "@/hooks/use-live"
 import { cn } from "@/lib/utils"
 
-const TABS = ["printers", "inventory", "prints", "settings"] as const
-type Tab = (typeof TABS)[number]
+const TABS = [
+  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { id: "inventory", label: "Inventory", icon: Package },
+  { id: "prints", label: "Prints", icon: History },
+  { id: "calculator", label: "Calculator", icon: Calculator },
+  { id: "settings", label: "Settings", icon: Settings },
+] as const
+type Tab = (typeof TABS)[number]["id"]
 
 function useHashTab(): [Tab, (t: Tab) => void] {
-  const read = () => {
-    const h = location.hash.replace("#", "") as Tab
-    return TABS.includes(h) ? h : "printers"
+  const read = (): Tab => {
+    const h = location.hash.replace("#", "")
+    return TABS.some((t) => t.id === h) ? (h as Tab) : "dashboard"
   }
   const [tab, setTab] = useState<Tab>(read)
   useEffect(() => {
@@ -45,36 +53,33 @@ export default function App() {
 
   return (
     <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="min-h-svh gap-0">
-      <header className="sticky top-0 z-10 border-b bg-background/80 backdrop-blur">
-        <div className="mx-auto flex max-w-screen-2xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-          <div className="flex items-center gap-2 font-semibold">
+      <header className="sticky top-0 z-20 border-b bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-screen-2xl items-center gap-6 px-4">
+          <div className="flex items-center gap-2 font-semibold whitespace-nowrap">
             <Printer className="size-5 text-emerald-600" />
-            Bambu Dashboard
+            <span className="hidden sm:inline">Bambu Dashboard</span>
+            <span className="sm:hidden">{TABS.find((t) => t.id === tab)?.label}</span>
           </div>
-          <TabsList>
-            <TabsTrigger value="printers">
-              <Printer /> Printers
-            </TabsTrigger>
-            <TabsTrigger value="inventory">
-              <Package /> Inventory
-            </TabsTrigger>
-            <TabsTrigger value="prints">
-              <History /> Prints
-            </TabsTrigger>
-            <TabsTrigger value="settings">
-              <Settings /> Settings
-            </TabsTrigger>
+
+          {/* Desktop tabs */}
+          <TabsList className="hidden md:inline-flex">
+            {TABS.map(({ id, label, icon: Icon }) => (
+              <TabsTrigger key={id} value={id}>
+                <Icon /> {label}
+              </TabsTrigger>
+            ))}
           </TabsList>
-          <div className="ml-auto flex items-center gap-3 text-sm text-muted-foreground">
+
+          <div className="ml-auto flex items-center gap-2 text-sm text-muted-foreground sm:gap-3">
             {cloud?.expired && (
               <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setTab("settings")}>
-                <CloudAlert /> Bambu login expired
+                <CloudAlert /> <span className="hidden lg:inline">Bambu login expired</span>
               </Button>
             )}
             <Tooltip>
               <TooltipTrigger asChild>
-                <span className="flex items-center gap-1.5">
-                  <span className={cn("size-2 rounded-full", live ? "bg-emerald-500" : "bg-amber-500 animate-pulse")} />
+                <span className="flex items-center gap-1.5 whitespace-nowrap">
+                  <span className={cn("size-2 rounded-full", live ? "bg-emerald-500" : "animate-pulse bg-amber-500")} />
                   {printers?.length ? `${online}/${printers.length} online` : live ? "Live" : "Connecting"}
                 </span>
               </TooltipTrigger>
@@ -91,9 +96,10 @@ export default function App() {
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-screen-2xl px-4 py-6">
-        <TabsContent value="printers">
-          <PrintersView onOpenSettings={() => setTab("settings")} />
+
+      <main className="mx-auto w-full max-w-screen-2xl px-3 py-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-4 sm:py-6 md:pb-6">
+        <TabsContent value="dashboard">
+          <DashboardView onNavigate={setTab} />
         </TabsContent>
         <TabsContent value="inventory">
           <InventoryView />
@@ -101,10 +107,32 @@ export default function App() {
         <TabsContent value="prints">
           <PrintsView />
         </TabsContent>
+        <TabsContent value="calculator">
+          <CalculatorView />
+        </TabsContent>
         <TabsContent value="settings">
           <SettingsView />
         </TabsContent>
       </main>
+
+      {/* Mobile bottom navigation */}
+      <TabsPrimitive.List
+        aria-label="Sections"
+        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      >
+        {TABS.map(({ id, label, icon: Icon }) => (
+          <TabsPrimitive.Trigger
+            key={id}
+            value={id}
+            className="flex flex-col items-center gap-1 py-2 text-[11px] font-medium text-muted-foreground transition-colors data-[state=active]:text-foreground"
+          >
+            <span className="flex h-7 w-12 items-center justify-center rounded-full transition-colors [[data-state=active]_&]:bg-muted">
+              <Icon className="size-5" />
+            </span>
+            {label}
+          </TabsPrimitive.Trigger>
+        ))}
+      </TabsPrimitive.List>
     </Tabs>
   )
 }

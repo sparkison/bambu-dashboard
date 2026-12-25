@@ -173,6 +173,38 @@ export type CloudStatus = {
   pending: "verify_code" | "tfa" | null
 }
 
+export type MwFilament = { type: string | null; color: string | null; grams: number }
+
+export type MwPlate = {
+  index: number
+  name: string
+  thumbnail: string | null
+  seconds: number
+  grams: number
+  filaments: MwFilament[]
+}
+
+export type MwProfile = {
+  id: number
+  title: string
+  cover: string | null
+  seconds: number
+  grams: number
+  needs_ams: boolean
+  filaments: MwFilament[]
+  plates: MwPlate[]
+}
+
+export type MwModel = {
+  id: number
+  title: string
+  cover: string | null
+  url: string
+  creator: string | null
+  profiles: MwProfile[]
+  selected_profile_id: number | null
+}
+
 export type CatalogItem = {
   filamentVendor: string
   filamentType: string
@@ -227,6 +259,8 @@ export const api = {
   tasks: () => request<Task[]>("/api/tasks?limit=2000"),
   costs: () => request<CostsResponse>("/api/costs"),
   saveCosts: (c: CostSettings) => request<CostsResponse>("/api/costs", { method: "PUT", body: json(c) }),
+
+  makerworld: (url: string) => request<MwModel>(`/api/makerworld?url=${encodeURIComponent(url)}`),
 
   cloud: () => request<CloudStatus>("/api/cloud"),
   cloudLogin: (email: string, password: string) =>

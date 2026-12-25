@@ -1,0 +1,383 @@
+{
+ "id": 1659983,
+ "title": "The Great Wave Bookmark - 3 Options",
+ "coverUrl": "https://makerworld.bblmw.com/makerworld/model/US487a0e7ce42ce6/design/2025-08-01_6ae4c499a23cf.jpg",
+ "defaultInstanceId": 1755878,
+ "designCreator": {
+  "name": "3djd"
+ },
+ "instances": [
+  {
+   "id": 1755904,
+   "title": "0.4mm Nozzle, AMS Ready, 0.08mm layer",
+   "cover": "https://makerworld.bblmw.com/makerworld/model/US487a0e7ce42ce6/368315324/instance/2025-08-01_c5ca17221ec96.jpg",
+   "prediction": 15224,
+   "weight": 48,
+   "needAms": true,
+   "instanceFilaments": [
+    {
+     "type": "PLA",
+     "color": "#000000",
+     "usedM": "6.30",
+     "usedG": "21"
+    },
+    {
+     "type": "PLA",
+     "color": "#FFFFFF",
+     "usedM": "1.89",
+     "usedG": "8"
+    },
+    {
+     "type": "PLA",
+     "color": "#00B1B7",
+     "usedM": "1.84",
+     "usedG": "7"
+    },
+    {
+     "type": "PLA",
+     "color": "#0A2989",
+     "usedM": "2.14",
+     "usedG": "8"
+    },
+    {
+     "type": "PLA",
+     "color": "#9D2235",
+     "usedM": "0.37",
+     "usedG": "2"
+    },
+    {
+     "type": "PLA",
+     "color": "#F4EE2A",
+     "usedM": "0.41",
+     "usedG": "2"
+    }
+   ],
+   "extention": {
+    "modelInfo": {
+     "plates": [
+      {
+       "index": 1,
+       "name": "Sunlight",
+       "thumbnail": {
+        "name": "plate_1.png",
+        "url": "https://makerworld.bblmw.com/makerworld/model/US487a0e7ce42ce6/368315324/instance/plate_1.png"
+       },
+       "prediction": 5599,
+       "weight": 20,
+       "filaments": [
+        {
+         "id": "1",
+         "type": "PLA",
+         "color": "#000000",
+         "usedM": "2.20",
+         "usedG": "7"
+        },
+        {
+         "id": "4",
+         "type": "PLA",
+         "color": "#FFFFFF",
+         "usedM": "0.73",
+         "usedG": "3"
+        },
+        {
+         "id": "5",
+         "type": "PLA",
+         "color": "#00B1B7",
+         "usedM": "0.77",
+         "usedG": "3"
+        },
+        {
+         "id": "6",
+         "type": "PLA",
+         "color": "#0A2989",
+         "usedM": "0.82",
+         "usedG": "3"
+        },
+        {
+         "id": "7",
+         "type": "PLA",
+         "color": "#9D2235",
+         "usedM": "0.37",
+         "usedG": "2"
+        },
+        {
+         "id": "8",
+         "type": "PLA",
+         "color": "#F4EE2A",
+         "usedM": "0.41",
+         "usedG": "2"
+        }
+       ]
+      },
+      {
+       "index": 2,
+       "name": "Moonlight",
+       "thumbnail": {
+        "name": "plate_2.png",
+        "url": "https://makerworld.bblmw.com/makerworld/model/US487a0e7ce42ce6/368315324/instance/plate_2.png"
+       },
+       "prediction": 5094,
+       "weight": 16,
+       "filaments": [
+        {
+         "id": "1",
+         "type": "PLA",
+         "color": "#000000",
+         "usedM": "2.35",
+         "usedG": "8"
+        },
+        {
+         "id": "5",
+         "type": "PLA",
+         "color": "#00B1B7",
+         "usedM": "0.64",
+         "usedG": "2"
+        },
+        {
+         "id": "6",
+         "type": "PLA",
+         "color": "#0A2989",
+         "usedM": "0.77",
+         "usedG": "3"
+        },
+        {
+         "id": "9",
+         "type": "PLA",
+         "color": "#FFFFFF",
+         "usedM": "0.67",
+         "usedG": "3"
+        }
+       ]
+      },
+      {
+       "index": 3,
+       "name": "No Light",
+       "thumbnail": {
+        "name": "plate_3.png",
+        "url": "https://makerworld.bblmw.com/makerworld/model/US487a0e7ce42ce6/368315324/instance/plate_3.png"
+       },
+       "prediction": 4531,
+       "weight": 12,
+       "filaments": [
+        {
+         "id": "1",
+         "type": "PLA",
+         "color": "#000000",
+         "usedM": "1.75",
+         "usedG": "6"
+        },
+        {
+         "id": "5",
+         "type": "PLA",
+         "color": "#00B1B7",
+         "usedM": "0.43",
+         "usedG": "2"
+        },
+        {
+         "id": "6",
+         "type": "PLA",
+         "color": "#0A2989",
+         "usedM": "0.55",
+         "usedG": "2"
+        },
+        {
+         "id": "9",
+         "type": "PLA",
+         "color": "#FFFFFF",
+         "usedM": "0.49",
+         "usedG": "2"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": 1755878,
+   "title": "Best Detail, 0.2mm Nozzle, Pictured, AMS Ready, 0.08mm layer",
+   "cover": "https://makerworld.bblmw.com/makerworld/model/US487a0e7ce42ce6/368307184/instance/2025-08-01_6ae4c499a23cf.jpg",
+   "prediction": 34234,
+   "weight": 48,
+   "needAms": true,
+   "instanceFilaments": [
+    {
+     "type": "PLA",
+     "color": "#000000",
+     "usedM": "6.27",
+     "usedG": "21"
+    },
+    {
+     "type": "PLA",
+     "color": "#FFFFFF",
+     "usedM": "1.90",
+     "usedG": "8"
+    },
+    {
+     "type": "PLA",
+     "color": "#00B1B7",
+     "usedM": "1.82",
+     "usedG": "7"
+    },
+    {
+     "type": "PLA",
+     "color": "#0A2989",
+     "usedM": "2.14",
+     "usedG": "8"
+    },
+    {
+     "type": "PLA",
+     "color": "#9D2235",
+     "usedM": "0.37",
+     "usedG": "2"
+    },
+    {
+     "type": "PLA",
+     "color": "#F4EE2A",
+     "usedM": "0.41",
+     "usedG": "2"
+    }
+   ],
+   "extention": {
+    "modelInfo": {
+     "plates": [
+      {
+       "index": 1,
+       "name": "Sunlight",
+       "thumbnail": {
+        "name": "plate_1.png",
+        "url": "https://makerworld.bblmw.com/makerworld/model/US487a0e7ce42ce6/368307184/instance/plate_1.png"
+       },
+       "prediction": 13075,
+       "weight": 20,
+       "filaments": [
+        {
+         "id": "1",
+         "type": "PLA",
+         "color": "#000000",
+         "usedM": "2.19",
+         "usedG": "7"
+        },
+        {
+         "id": "4",
+         "type": "PLA",
+         "color": "#FFFFFF",
+         "usedM": "0.74",
+         "usedG": "3"
+        },
+        {
+         "id": "5",
+         "type": "PLA",
+         "color": "#00B1B7",
+         "usedM": "0.77",
+         "usedG": "3"
+        },
+        {
+         "id": "6",
+         "type": "PLA",
+         "color": "#0A2989",
+         "usedM": "0.82",
+         "usedG": "3"
+        },
+        {
+         "id": "7",
+         "type": "PLA",
+         "color": "#9D2235",
+         "usedM": "0.37",
+         "usedG": "2"
+        },
+        {
+         "id": "8",
+         "type": "PLA",
+         "color": "#F4EE2A",
+         "usedM": "0.41",
+         "usedG": "2"
+        }
+       ]
+      },
+      {
+       "index": 2,
+       "name": "Moonlight",
+       "thumbnail": {
+        "name": "plate_2.png",
+        "url": "https://makerworld.bblmw.com/makerworld/model/US487a0e7ce42ce6/368307184/instance/plate_2.png"
+       },
+       "prediction": 11440,
+       "weight": 16,
+       "filaments": [
+        {
+         "id": "1",
+         "type": "PLA",
+         "color": "#000000",
+         "usedM": "2.34",
+         "usedG": "8"
+        },
+        {
+         "id": "5",
+         "type": "PLA",
+         "color": "#00B1B7",
+         "usedM": "0.63",
+         "usedG": "2"
+        },
+        {
+         "id": "6",
+         "type": "PLA",
+         "color": "#0A2989",
+         "usedM": "0.77",
+         "usedG": "3"
+        },
+        {
+         "id": "9",
+         "type": "PLA",
+         "color": "#FFFFFF",
+         "usedM": "0.67",
+         "usedG": "3"
+        }
+       ]
+      },
+      {
+       "index": 3,
+       "name": "No Light",
+       "thumbnail": {
+        "name": "plate_3.png",
+        "url": "https://makerworld.bblmw.com/makerworld/model/US487a0e7ce42ce6/368307184/instance/plate_3.png"
+       },
+       "prediction": 9719,
+       "weight": 12,
+       "filaments": [
+        {
+         "id": "1",
+         "type": "PLA",
+         "color": "#000000",
+         "usedM": "1.74",
+         "usedG": "6"
+        },
+        {
+         "id": "5",
+         "type": "PLA",
+         "color": "#00B1B7",
+         "usedM": "0.42",
+         "usedG": "2"
+        },
+        {
+         "id": "6",
+         "type": "PLA",
+         "color": "#0A2989",
+         "usedM": "0.55",
+         "usedG": "2"
+        },
+        {
+         "id": "9",
+         "type": "PLA",
+         "color": "#FFFFFF",
+         "usedM": "0.49",
+         "usedG": "2"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

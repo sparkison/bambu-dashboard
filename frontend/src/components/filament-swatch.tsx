@@ -1,37 +1,61 @@
-import { cn } from "@/lib/utils"
-import { cssColor } from "@/lib/format"
+import type { CSSProperties } from "react"
 
-/** A spool-like color dot. Multi-color filaments render as a split circle. */
+import { filamentBackground, finishOf } from "@/lib/filament"
+import { cssColor } from "@/lib/format"
+import { cn } from "@/lib/utils"
+
+/** A spool-like color disc. */
 export function FilamentSwatch({
   colors,
+  name,
   className,
   active,
+  hub = true,
 }: {
   colors: (string | null | undefined)[]
+  /** Product name, used to pick the finish (silk shine, translucent checkerboard…). */
+  name?: string | null
   className?: string
   active?: boolean
+  hub?: boolean
 }) {
-  const list = colors.filter(Boolean).map(cssColor)
-  const background =
-    list.length === 0
-      ? undefined
-      : list.length === 1
-        ? list[0]
-        : `conic-gradient(${list
-            .map((c, i) => `${c} ${(i / list.length) * 100}% ${((i + 1) / list.length) * 100}%`)
-            .join(", ")})`
+  const finish = finishOf(name)
+  const background = filamentBackground(colors, finish)
+  const style: CSSProperties = { background }
+  if (finish === "glow" && background) style.boxShadow = `0 0 10px 1px ${cssColor(colors.find(Boolean))}`
 
   return (
     <span
       className={cn(
-        "relative inline-flex size-8 shrink-0 items-center justify-center rounded-full border shadow-inner",
-        list.length === 0 && "border-dashed bg-muted",
+        "relative inline-flex size-8 shrink-0 items-center justify-center rounded-full",
+        "shadow-[inset_0_-2px_4px_rgb(0_0_0/0.25)] ring-1 ring-black/10 dark:ring-white/20",
+        !background && "border border-dashed bg-muted shadow-none ring-0",
         active && "ring-2 ring-primary ring-offset-2 ring-offset-background",
         className,
       )}
-      style={{ background }}
+      style={style}
     >
-      {list.length > 0 && <span className="size-[30%] rounded-full border bg-background/90" />}
+      {background && hub && (
+        <span className="size-[28%] rounded-full bg-background shadow-[inset_0_1px_2px_rgb(0_0_0/0.35)] ring-1 ring-black/10 dark:ring-white/15" />
+      )}
     </span>
+  )
+}
+
+/** A wide color band, for card headers. */
+export function FilamentBand({
+  colors,
+  name,
+  className,
+}: {
+  colors: (string | null | undefined)[]
+  name?: string | null
+  className?: string
+}) {
+  return (
+    <div
+      className={cn("h-full w-full", className)}
+      style={{ background: filamentBackground(colors, finishOf(name) === "translucent" ? "translucent" : "matte") ?? "var(--muted)" }}
+    />
   )
 }

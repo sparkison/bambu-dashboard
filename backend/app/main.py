@@ -8,7 +8,9 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import config, costs
+import asyncio
+
+from . import config, costs, makerworld
 from .cloud import CloudError
 from .db import Database
 from .printers import PrinterManager
@@ -217,6 +219,18 @@ def put_costs(body: dict):
     allowed = {k: v for k, v in body.items() if k in costs.DEFAULT_COSTS}
     db.set_setting("costs", costs.merged(allowed))
     return get_costs()
+
+
+@app.get("/api/makerworld")
+async def makerworld_model(url: str):
+    """Print time and filament estimates for a MakerWorld model link."""
+    try:
+        return await asyncio.to_thread(makerworld.fetch, url)
+    except makerworld.MakerWorldError as e:
+        raise HTTPException(400, str(e))
+    except Exception as e:  # network trouble
+        log.warning("MakerWorld fetch failed: %s", e)
+        raise HTTPException(502, "Couldn't reach MakerWorld. Try again in a moment.")
 
 
 # --- Bambu cloud account ---------------------------------------------------------------
