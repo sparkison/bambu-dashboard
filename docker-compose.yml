@@ -1,7 +1,7 @@
 services:
   bambu-dashboard:
-    # Published by this repo's GitHub Actions workflow. Replace OWNER with the GitHub user/org.
-    image: ghcr.io/OWNER/bambu-dashboard:latest
+    # Published by this repo's GitHub Actions workflow. Or build your own from a fork.
+    image: ghcr.io/sparkison/bambu-dashboard:latest
     # build: .            # or build locally instead of pulling
     container_name: bambu-dashboard
     # Host networking lets the app hear printers' LAN discovery broadcasts (UDP 2021),

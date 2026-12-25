@@ -12,7 +12,7 @@ A self-hosted dashboard for Bambu Lab 3D printers. Runs as a single Docker conta
 ```yaml
 services:
   bambu-dashboard:
-    image: ghcr.io/OWNER/bambu-dashboard:latest
+    image: ghcr.io/sparkison/bambu-dashboard:latest
     network_mode: host          # enables automatic printer discovery
     environment:
       PORT: "8000"
