@@ -1,0 +1,81 @@
+# Bambu Dashboard
+
+A self-hosted dashboard for Bambu Lab 3D printers. Runs as a single Docker container on your LAN.
+
+- **Live printer status:** printing / free, progress, time left, finish time, layers, temperatures. Status comes straight from each printer over your local network, and you can add as many printers as you have.
+- **AMS at a glance:** what's loaded in every slot, with color, material, grams left, and AMS humidity and temperature.
+- **Filament inventory:** every spool you've ever loaded, synced from your Bambu account, grouped by product and color, with a "running low" list. Sealed spools that haven't been loaded yet can be added by hand.
+- **Print history & costs:** every print with filament used, run time, and a cost estimate based on your electricity rate, machine depreciation, wear parts and filament prices. Failed prints are charged for the part that actually printed.
+
+## Quick start (Docker Compose)
+
+```yaml
+services:
+  bambu-dashboard:
+    image: ghcr.io/OWNER/bambu-dashboard:latest
+    network_mode: host          # enables automatic printer discovery
+    environment:
+      PORT: "8000"
+    volumes:
+      - ./data:/data
+    restart: unless-stopped
+```
+
+Open `http://<your-server>:8000`, go to **Settings**, then either:
+
+1. **Connect your Bambu account** (recommended). Your printers are added automatically, including their access codes, and your spool inventory and print history are synced. Bambu emails you a verification code at login. Your password is not stored, only the login token Bambu issues. The token lasts about three months, after which the dashboard asks you to log in again.
+2. **Add a printer by hand.** You need its serial number and the **access code** shown on the printer's screen under *Settings → Network / LAN Only*. **LAN Only mode doesn't need to be turned on**, so Bambu Handy and cloud printing keep working.
+
+### TrueNAS SCALE
+
+*Apps → Discover Apps → Custom App* (or *Install via YAML*) and paste the compose file above. Point the `/data` volume at a dataset, for example `/mnt/tank/apps/bambu-dashboard`. If port 8000 is already taken on the host, change `PORT`.
+
+### Without host networking
+
+Printers announce themselves with UDP broadcasts, which a normal (bridged) Docker network doesn't pass through. If you can't use `network_mode: host`, map the port instead (`ports: ["8000:8000"]`) and enter each printer's IP address in Settings. It's best to give printers a fixed IP (a DHCP reservation) in that case.
+
+## Configuration
+
+| Variable | Default | |
+|---|---|---|
+| `PORT` | `8000` | Web UI port |
+| `DATA_DIR` | `/data` | Where the SQLite database lives |
+| `CLOUD_SYNC_INTERVAL` | `300` | Seconds between Bambu account syncs (prints also trigger a sync when they start and finish) |
+| `DISCOVERY` | `true` | Listen for printer broadcasts on UDP 2021 |
+| `BAMBU_API_URL` | `https://api.bambulab.com` | Bambu cloud API (China region accounts: `https://api.bambulab.cn`) |
+| `LOG_LEVEL` | `INFO` | |
+
+## How it works
+
+| Data | Source |
+|---|---|
+| Live status, AMS slots | Each printer's local MQTT broker (`mqtts://<printer>:8883`, user `bblp`, password = access code). Read-only. |
+| Printer IP addresses | LAN discovery broadcasts (UDP 2021) |
+| Spool inventory, print history, printer list | Bambu cloud API (`api.bambulab.com`) |
+
+The Bambu cloud API is **unofficial**. It's the API Bambu Studio and Handy use, documented by the community ([OpenBambuAPI](https://github.com/Doridian/OpenBambuAPI)). Bambu can change it without notice. If it breaks, live status keeps working, because that comes straight from the printer. Without an account, loaded RFID spools are still tracked locally from the AMS.
+
+**Security:** the dashboard has no login of its own and is meant for your home network only. Don't expose it to the internet without putting authentication in front of it (e.g. a reverse proxy with auth, Tailscale, or Cloudflare Access). Printer access codes and the Bambu token are stored in the SQLite database under `/data`.
+
+## Development
+
+```bash
+# backend (Python 3.12+)
+cd backend
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
+DATA_DIR=../data .venv/bin/uvicorn app.main:app --reload --port 8000
+.venv/bin/pytest
+
+# frontend (Node 24) — proxies /api and /ws to :8000
+cd frontend
+npm install
+npm run dev
+```
+
+The UI is React + Vite + Tailwind with [shadcn/ui](https://ui.shadcn.com) (Radix primitives) and [lucide](https://lucide.dev) icons.
+
+`tools/` has two standalone probe scripts for exploring the printer's MQTT data and the cloud API.
+
+### Releases
+
+GitHub Actions runs the tests and builds a multi-arch image (amd64 + arm64) on every push to `main`, publishing it to GitHub Container Registry as `ghcr.io/<owner>/bambu-dashboard:latest`. Tag `vX.Y.Z` to publish a versioned image. After the first publish, make the package public under the repo's *Packages* settings if you want others to be able to pull it without logging in.

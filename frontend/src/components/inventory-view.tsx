@@ -1,0 +1,264 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { AlertTriangle, Package, PackageOpen, Plus, Search, Trash2, Weight } from "lucide-react"
+import { useMemo, useState } from "react"
+import { toast } from "sonner"
+
+import { AddSpoolDialog } from "@/components/add-spool-dialog"
+import { FilamentSwatch } from "@/components/filament-swatch"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Progress } from "@/components/ui/progress"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Switch } from "@/components/ui/switch"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { usePrinters, useSpools } from "@/hooks/use-live"
+import { api, type Spool } from "@/lib/api"
+import { formatGrams, slotLabel } from "@/lib/format"
+import { cn } from "@/lib/utils"
+
+const LOW_PCT = 20
+
+type Group = {
+  key: string
+  name: string
+  type: string
+  code: string | null
+  colors: string[]
+  spools: Spool[]
+  grams: number
+}
+
+function pct(s: Spool) {
+  return s.total_weight ? Math.round(((s.net_weight ?? 0) / s.total_weight) * 100) : null
+}
+
+function isLow(s: Spool) {
+  const p = pct(s)
+  return !s.depleted && p != null && p <= LOW_PCT
+}
+
+export function InventoryView() {
+  const { data: spools, isLoading } = useSpools()
+  const { data: printers } = usePrinters()
+  const [query, setQuery] = useState("")
+  const [material, setMaterial] = useState("all")
+  const [showEmpty, setShowEmpty] = useState(false)
+  const [adding, setAdding] = useState(false)
+
+  const printerNames = new Map((printers ?? []).map((p) => [p.serial, p.name]))
+  const multiplePrinters = (printers?.length ?? 0) > 1
+
+  const materials = useMemo(
+    () => [...new Set((spools ?? []).map((s) => s.type).filter(Boolean) as string[])].sort(),
+    [spools],
+  )
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return (spools ?? []).filter((s) => {
+      if (!showEmpty && s.depleted) return false
+      if (material !== "all" && s.type !== material) return false
+      if (q && ![s.name, s.type, s.tray_id_name, s.color].some((v) => v?.toLowerCase().includes(q))) return false
+      return true
+    })
+  }, [spools, query, material, showEmpty])
+
+  const groups = useMemo(() => {
+    const map = new Map<string, Group>()
+    for (const s of filtered) {
+      const key = `${s.name}|${s.tray_id_name ?? s.colors.join(",")}`
+      const g = map.get(key) ?? {
+        key,
+        name: s.name ?? s.type ?? "Unknown",
+        type: s.type ?? "",
+        code: s.tray_id_name,
+        colors: s.colors.length ? s.colors : [s.color ?? ""],
+        spools: [],
+        grams: 0,
+      }
+      g.spools.push(s)
+      g.grams += s.depleted ? 0 : (s.net_weight ?? 0)
+      map.set(key, g)
+    }
+    const list = [...map.values()]
+    list.forEach((g) => g.spools.sort((a, b) => Number(b.in_printer) - Number(a.in_printer) || (b.net_weight ?? 0) - (a.net_weight ?? 0)))
+    return list.sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name) || b.grams - a.grams)
+  }, [filtered])
+
+  const active = (spools ?? []).filter((s) => !s.depleted)
+  const low = active.filter(isLow).sort((a, b) => (pct(a) ?? 0) - (pct(b) ?? 0))
+  const totalGrams = active.reduce((sum, s) => sum + (s.net_weight ?? 0), 0)
+
+  if (isLoading) return <Skeleton className="h-96 rounded-xl" />
+
+  const where = (s: Spool) =>
+    s.in_printer
+      ? `${multiplePrinters ? `${printerNames.get(s.printer_serial ?? "") ?? "Printer"} ` : ""}${slotLabel(s.ams_id, s.slot_id)}`
+      : null
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <StatCard icon={Package} label="Spools" value={String(active.length)} />
+        <StatCard icon={Weight} label="Filament on hand" value={formatGrams(totalGrams)} />
+        <StatCard icon={PackageOpen} label="Loaded" value={String(active.filter((s) => s.in_printer).length)} />
+        <StatCard icon={AlertTriangle} label={`Low (≤${LOW_PCT}%)`} value={String(low.length)} warn={low.length > 0} />
+      </div>
+
+      {low.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-sm font-medium text-muted-foreground">Running low</h2>
+          <div className="flex flex-wrap gap-2">
+            {low.map((s) => (
+              <div key={s.key} className="flex items-center gap-2 rounded-full border py-1 pr-3 pl-1 text-sm">
+                <FilamentSwatch colors={s.colors} className="size-6" />
+                <span className="font-medium">{s.name}</span>
+                <span className="text-red-600 tabular-nums dark:text-red-400">{formatGrams(s.net_weight)}</span>
+                {where(s) && <Badge variant="outline">{where(s)}</Badge>}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="relative min-w-56 flex-1">
+          <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Search name, material, color code…"
+            className="pl-8"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+        <Select value={material} onValueChange={setMaterial}>
+          <SelectTrigger className="w-40">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All materials</SelectItem>
+            {materials.map((m) => (
+              <SelectItem key={m} value={m}>
+                {m}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <div className="flex h-9 items-center gap-2">
+          <Switch id="show-empty" checked={showEmpty} onCheckedChange={setShowEmpty} />
+          <Label htmlFor="show-empty">Show used up</Label>
+        </div>
+        <Button onClick={() => setAdding(true)}>
+          <Plus /> Add spools
+        </Button>
+      </div>
+
+      {groups.length === 0 ? (
+        <div className="rounded-xl border border-dashed p-10 text-center text-sm text-muted-foreground">
+          {spools?.length
+            ? "No spools match your filters."
+            : "No spools yet. Connect your Bambu account in Settings, load a spool into the AMS, or add one by hand."}
+        </div>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          {groups.map((g) => (
+            <GroupCard key={g.key} group={g} where={where} />
+          ))}
+        </div>
+      )}
+
+      <AddSpoolDialog open={adding} onOpenChange={setAdding} />
+    </div>
+  )
+}
+
+function StatCard({ icon: Icon, label, value, warn }: { icon: typeof Package; label: string; value: string; warn?: boolean }) {
+  return (
+    <Card className="py-4">
+      <CardContent className="flex items-center gap-3 px-4">
+        <div className={cn("rounded-lg bg-muted p-2", warn && "bg-red-500/10 text-red-600 dark:text-red-400")}>
+          <Icon className="size-5" />
+        </div>
+        <div>
+          <div className="text-xs text-muted-foreground">{label}</div>
+          <div className="text-xl font-semibold tabular-nums">{value}</div>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
+function GroupCard({ group: g, where }: { group: Group; where: (s: Spool) => string | null }) {
+  const qc = useQueryClient()
+  const remove = useMutation({
+    mutationFn: api.deleteSpool,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["spools"] })
+      toast.success("Spool removed")
+    },
+    onError: (e) => toast.error(e.message),
+  })
+  const count = g.spools.filter((s) => !s.depleted).length
+
+  return (
+    <Card className="gap-3 py-4">
+      <CardContent className="flex flex-col gap-3 px-4">
+        <div className="flex items-center gap-3">
+          <FilamentSwatch colors={g.colors} className="size-10" />
+          <div className="min-w-0 flex-1">
+            <div className="truncate font-medium">{g.name}</div>
+            <div className="text-xs text-muted-foreground">
+              {[g.type, g.code].filter(Boolean).join(" · ")}
+            </div>
+          </div>
+          <div className="text-right">
+            <div className="font-semibold tabular-nums">{formatGrams(g.grams)}</div>
+            <div className="text-xs text-muted-foreground">
+              {count} spool{count === 1 ? "" : "s"}
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-col gap-2">
+          {g.spools.map((s) => {
+            const p = pct(s)
+            const location = where(s)
+            return (
+              <div key={s.key} className="group/spool flex items-center gap-2 text-xs">
+                <Progress
+                  value={s.depleted ? 0 : (p ?? 0)}
+                  className="h-1.5 flex-1"
+                  indicatorClassName={isLow(s) ? "bg-red-500" : undefined}
+                />
+                <span className="w-14 text-right text-muted-foreground tabular-nums">
+                  {s.depleted ? "empty" : formatGrams(s.net_weight)}
+                </span>
+                <div className="flex w-20 justify-end gap-1">
+                  {location && <Badge variant="secondary">{location}</Badge>}
+                  {s.sealed && <Badge variant="outline">Sealed</Badge>}
+                  {s.source !== "cloud" && !location && (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          className="text-muted-foreground opacity-0 transition-opacity group-hover/spool:opacity-100 hover:text-destructive"
+                          onClick={() => remove.mutate(s.key)}
+                          aria-label="Remove spool"
+                        >
+                          <Trash2 className="size-3.5" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent>Remove</TooltipContent>
+                    </Tooltip>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </CardContent>
+    </Card>
+  )
+}

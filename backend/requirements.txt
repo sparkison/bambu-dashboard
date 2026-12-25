@@ -1,0 +1,4 @@
+fastapi==0.128.*
+uvicorn[standard]==0.40.*
+paho-mqtt==2.1.*
+curl_cffi==0.13.*

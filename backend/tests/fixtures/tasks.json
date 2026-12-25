@@ -1,0 +1,164 @@
+[
+ {
+  "id": 1600082854,
+  "title": "Test print 1",
+  "plateName": "",
+  "cover": "https://example.com/cover.png",
+  "status": 2,
+  "startTime": "2026-12-21T15:11:51Z",
+  "endTime": "2026-12-21T15:36:31Z",
+  "costTime": 1343,
+  "weight": 7.58,
+  "deviceId": "01P00A000000001",
+  "amsDetailMapping": [
+   {
+    "ams": 1,
+    "sourceColor": "00B1B7FF",
+    "targetColor": "7F3696FF",
+    "filamentId": "",
+    "filamentType": "PLA",
+    "targetFilamentType": "PLA",
+    "weight": 7.58,
+    "nozzleId": 0,
+    "amsId": 0,
+    "slotId": 1
+   }
+  ],
+  "designTitle": null
+ },
+ {
+  "id": 1599554610,
+  "title": "Test print 2",
+  "plateName": "",
+  "cover": "https://example.com/cover.png",
+  "status": 2,
+  "startTime": "2026-12-21T12:59:22Z",
+  "endTime": "2026-12-21T14:15:41Z",
+  "costTime": 4353,
+  "weight": 30.31,
+  "deviceId": "01P00A000000001",
+  "amsDetailMapping": [
+   {
+    "ams": 255,
+    "sourceColor": "000000FF",
+    "targetColor": "161616FF",
+    "filamentId": "",
+    "filamentType": "TPU",
+    "targetFilamentType": "TPU",
+    "weight": 30.31,
+    "nozzleId": 0,
+    "amsId": 255,
+    "slotId": 0
+   }
+  ],
+  "designTitle": null
+ },
+ {
+  "id": 1599464202,
+  "title": "Test print 3",
+  "plateName": "",
+  "cover": "https://example.com/cover.png",
+  "status": 3,
+  "startTime": "2026-12-21T12:33:40Z",
+  "endTime": "2026-12-21T12:42:04Z",
+  "costTime": 4353,
+  "weight": 30.31,
+  "deviceId": "01P00A000000001",
+  "amsDetailMapping": [
+   {
+    "ams": 255,
+    "sourceColor": "000000FF",
+    "targetColor": "161616FF",
+    "filamentId": "",
+    "filamentType": "TPU",
+    "targetFilamentType": "TPU",
+    "weight": 30.31,
+    "nozzleId": 0,
+    "amsId": 255,
+    "slotId": 0
+   }
+  ],
+  "designTitle": null
+ },
+ {
+  "id": 1597283921,
+  "title": "Test print 4",
+  "plateName": "",
+  "cover": "https://example.com/cover.png",
+  "status": 3,
+  "startTime": "2026-12-20T22:47:43Z",
+  "endTime": "2026-12-20T22:56:48Z",
+  "costTime": 4353,
+  "weight": 30.31,
+  "deviceId": "01P00A000000001",
+  "amsDetailMapping": [
+   {
+    "ams": 255,
+    "sourceColor": "000000FF",
+    "targetColor": "161616FF",
+    "filamentId": "",
+    "filamentType": "TPU",
+    "targetFilamentType": "TPU",
+    "weight": 30.31,
+    "nozzleId": 0,
+    "amsId": 255,
+    "slotId": 0
+   }
+  ],
+  "designTitle": null
+ },
+ {
+  "id": 1597155925,
+  "title": "Test print 5",
+  "plateName": "",
+  "cover": "https://example.com/cover.png",
+  "status": 3,
+  "startTime": "2026-12-20T22:11:55Z",
+  "endTime": "2026-12-20T22:45:06Z",
+  "costTime": 4353,
+  "weight": 30.31,
+  "deviceId": "01P00A000000001",
+  "amsDetailMapping": [
+   {
+    "ams": 255,
+    "sourceColor": "000000FF",
+    "targetColor": "161616FF",
+    "filamentId": "",
+    "filamentType": "TPU",
+    "targetFilamentType": "TPU",
+    "weight": 30.31,
+    "nozzleId": 0,
+    "amsId": 255,
+    "slotId": 0
+   }
+  ],
+  "designTitle": null
+ },
+ {
+  "id": 1596208016,
+  "title": "Test print 6",
+  "plateName": "",
+  "cover": "https://example.com/cover.png",
+  "status": 2,
+  "startTime": "2026-12-20T18:29:23Z",
+  "endTime": "2026-12-20T21:53:20Z",
+  "costTime": 11521,
+  "weight": 106.99,
+  "deviceId": "01P00A000000001",
+  "amsDetailMapping": [
+   {
+    "ams": 0,
+    "sourceColor": "FFFFFFFF",
+    "targetColor": "FFFFFFFF",
+    "filamentId": "GFA00",
+    "filamentType": "PLA",
+    "targetFilamentType": "",
+    "weight": 106.99,
+    "nozzleId": 1,
+    "amsId": 0,
+    "slotId": 0
+   }
+  ],
+  "designTitle": null
+ }
+]

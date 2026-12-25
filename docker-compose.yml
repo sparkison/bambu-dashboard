@@ -1,0 +1,17 @@
+services:
+  bambu-dashboard:
+    # Published by this repo's GitHub Actions workflow. Replace OWNER with the GitHub user/org.
+    image: ghcr.io/OWNER/bambu-dashboard:latest
+    # build: .            # or build locally instead of pulling
+    container_name: bambu-dashboard
+    # Host networking lets the app hear printers' LAN discovery broadcasts (UDP 2021),
+    # so printers are found automatically and followed if their IP changes.
+    # Without it, use `ports: ["8000:8000"]` and enter each printer's IP by hand.
+    network_mode: host
+    environment:
+      PORT: "8000"              # web UI port on the host
+      # CLOUD_SYNC_INTERVAL: "300"
+      # DISCOVERY: "false"
+    volumes:
+      - ./data:/data            # SQLite database (settings, inventory, print history)
+    restart: unless-stopped

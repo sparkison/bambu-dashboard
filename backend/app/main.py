@@ -1,0 +1,286 @@
+import logging
+import time
+import uuid
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from . import config, costs
+from .cloud import CloudError
+from .db import Database
+from .printers import PrinterManager
+from .sync import CloudSync, model_name
+
+logging.basicConfig(level=config.LOG_LEVEL, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+log = logging.getLogger("bambu-dashboard")
+
+db = Database(config.DATA_DIR / "bambu-dashboard.db")
+printers = PrinterManager(db)
+cloud: CloudSync
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    global cloud
+    await printers.start(discovery=config.DISCOVERY_ENABLED)
+    cloud = CloudSync(db, printers, config.BAMBU_API_URL, config.CLOUD_SYNC_INTERVAL)
+    cloud.start()
+    yield
+    await cloud.stop()
+    await printers.stop()
+
+
+app = FastAPI(title="Bambu Dashboard", lifespan=lifespan)
+
+
+# --- printers --------------------------------------------------------------------------
+@app.get("/api/printers")
+def list_printers():
+    return printers.summaries()
+
+
+@app.get("/api/printers/config")
+def printer_config():
+    """Printer records for the settings page (access codes masked)."""
+    rows = []
+    for p in db.printers():
+        conn = printers.connections.get(p["serial"])
+        rows.append({
+            **p,
+            "access_code": bool(p["access_code"]),
+            "enabled": bool(p["enabled"]),
+            "connected": bool(conn and conn.connected),
+            "error_message": conn.last_error if conn else None,
+        })
+    known = {p["serial"] for p in rows}
+    discovered = [d for s, d in printers.discovered.items() if s not in known]
+    return {"printers": rows, "discovered": discovered}
+
+
+class PrinterIn(BaseModel):
+    serial: str = Field(min_length=5)
+    host: str | None = None
+    access_code: str | None = None
+    name: str | None = None
+    model: str | None = None
+    enabled: bool | None = None
+
+
+@app.post("/api/printers")
+def save_printer(body: PrinterIn):
+    serial = body.serial.strip().upper()
+    existing = db.printer(serial)
+    fields = {k: v.strip() if isinstance(v, str) else v
+              for k, v in body.model_dump(exclude={"serial"}).items() if v not in (None, "")}
+    if "enabled" in fields:
+        fields["enabled"] = int(fields["enabled"])
+    found = printers.discovered.get(serial)
+    if not existing:
+        if found:
+            fields.setdefault("host", found["host"])
+            fields.setdefault("name", found["name"])
+            fields.setdefault("model", model_name(found["model"]))
+        fields.setdefault("source", "manual")
+    db.upsert_printer(serial, **fields)
+    printers.reload()
+    return {"ok": True}
+
+
+@app.delete("/api/printers/{serial}")
+def delete_printer(serial: str):
+    p = db.printer(serial)
+    if not p:
+        raise HTTPException(404)
+    if p["source"] == "cloud" and cloud.status()["connected"]:
+        db.upsert_printer(serial, enabled=0)  # would be re-added by the next sync
+    else:
+        db.delete_printer(serial)
+    printers.reload()
+    return {"ok": True}
+
+
+@app.websocket("/ws")
+async def ws(websocket: WebSocket):
+    await websocket.accept()
+
+    async def send(msg):
+        await websocket.send_json(msg)
+
+    printers.subscribers.add(send)
+    try:
+        await send({"type": "printers", "printers": printers.summaries()})
+        while True:
+            await websocket.receive_text()  # keepalive pings from the client
+    except WebSocketDisconnect:
+        pass
+    finally:
+        printers.subscribers.discard(send)
+
+
+# --- inventory -------------------------------------------------------------------------
+@app.get("/api/spools")
+def list_spools():
+    live = printers.live_trays()
+    live_printers = {s for s, c in printers.connections.items() if c.connected and c.state.get("ams")}
+    out = []
+    for s in db.spools():
+        tray = live.get(s["rfid"]) if s["rfid"] else None
+        if tray:
+            s.update(in_printer=1, printer_serial=tray["printer_serial"], ams_id=tray["ams_id"],
+                     slot_id=tray["slot"])
+            if tray.get("grams_left") is not None:
+                s["net_weight"] = tray["grams_left"]
+        elif s["printer_serial"] in live_printers:
+            s["in_printer"] = 0  # the printer is online and says it's not loaded anymore
+        s["in_printer"] = bool(s["in_printer"])
+        s["depleted"] = bool(s["depleted"])
+        s["sealed"] = bool(s["sealed"])
+        out.append(s)
+    return out
+
+
+class SpoolIn(BaseModel):
+    name: str
+    type: str
+    color: str = "#FFFFFFFF"
+    vendor: str | None = "Bambu Lab"
+    filament_id: str | None = None
+    tray_id_name: str | None = None
+    total_weight: float = 1000
+    net_weight: float | None = None
+    sealed: bool = True
+    note: str | None = None
+    quantity: int = Field(default=1, ge=1, le=50)
+
+
+@app.post("/api/spools")
+def add_spools(body: SpoolIn):
+    color = body.color if len(body.color) == 9 else body.color + "FF"
+    rows = [{
+        "key": f"manual:{uuid.uuid4().hex}", "source": "manual", "rfid": None,
+        "filament_id": body.filament_id, "tray_id_name": body.tray_id_name, "vendor": body.vendor,
+        "type": body.type, "name": body.name, "color": color, "colors": [color],
+        "net_weight": body.net_weight if body.net_weight is not None else body.total_weight,
+        "total_weight": body.total_weight, "in_printer": 0, "printer_serial": None, "ams_id": None,
+        "slot_id": None, "depleted": 0, "sealed": int(body.sealed), "note": body.note,
+        "updated_at": int(time.time()),
+    } for _ in range(body.quantity)]
+    db.upsert_spools(rows)
+    return {"ok": True, "added": len(rows)}
+
+
+@app.delete("/api/spools/{key:path}")
+def delete_spool(key: str):
+    if not key.startswith(("manual:", "local:")):
+        raise HTTPException(400, "Spools from your Bambu account are managed in Bambu Studio / Handy.")
+    db.execute("DELETE FROM spools WHERE key = ?", (key,))
+    return {"ok": True}
+
+
+@app.get("/api/catalog")
+def catalog():
+    return db.get_setting("filament_catalog", [])
+
+
+# --- print history & costs -------------------------------------------------------------
+def _filament_names() -> dict[str, str]:
+    names = {c["filamentId"]: c["filamentName"] for c in db.get_setting("filament_catalog", []) or []}
+    for s in db.query("SELECT DISTINCT filament_id, name FROM spools WHERE filament_id IS NOT NULL"):
+        names.setdefault(s["filament_id"], s["name"])
+    return names
+
+
+@app.get("/api/tasks")
+def list_tasks(limit: int = 500, offset: int = 0):
+    c = costs.merged(db.get_setting("costs"))
+    names = _filament_names()
+    now = time.time()
+    tasks = db.tasks(limit, offset)
+    for t in tasks:
+        t["cost"] = costs.task_cost(t, c, names, now)
+        for f in t["filaments"]:
+            f["name"] = names.get(f.get("filament_id") or "")
+    return tasks
+
+
+@app.get("/api/costs")
+def get_costs():
+    c = costs.merged(db.get_setting("costs"))
+    return {"settings": c, "hourly": costs.hourly_rate(c), "defaults": costs.DEFAULT_COSTS}
+
+
+@app.put("/api/costs")
+def put_costs(body: dict):
+    allowed = {k: v for k, v in body.items() if k in costs.DEFAULT_COSTS}
+    db.set_setting("costs", costs.merged(allowed))
+    return get_costs()
+
+
+# --- Bambu cloud account ---------------------------------------------------------------
+class LoginIn(BaseModel):
+    email: str
+    password: str
+
+
+class CodeIn(BaseModel):
+    code: str
+
+
+@app.get("/api/cloud")
+def cloud_status():
+    return cloud.status()
+
+
+@app.post("/api/cloud/login")
+async def cloud_login(body: LoginIn):
+    try:
+        return await cloud.login(body.email.strip(), body.password)
+    except CloudError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/cloud/verify")
+async def cloud_verify(body: CodeIn):
+    try:
+        return await cloud.verify(body.code.strip())
+    except CloudError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/cloud/logout")
+def cloud_logout():
+    cloud.logout()
+    return {"ok": True}
+
+
+@app.post("/api/cloud/sync")
+async def cloud_sync():
+    if not cloud.status()["connected"]:
+        raise HTTPException(400, "Not connected to a Bambu account")
+    await cloud.sync()
+    return cloud.status()
+
+
+@app.get("/api/health")
+def health():
+    return {"ok": True}
+
+
+# --- frontend --------------------------------------------------------------------------
+if config.STATIC_DIR.is_dir():
+    app.mount("/assets", StaticFiles(directory=config.STATIC_DIR / "assets"), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    async def spa(path: str):
+        if path.startswith("api/"):
+            raise HTTPException(404)
+        file = config.STATIC_DIR / path
+        if path and file.is_file() and config.STATIC_DIR in file.resolve().parents:
+            return FileResponse(file)
+        return FileResponse(config.STATIC_DIR / "index.html")
+else:
+    log.info("No frontend build at %s; serving API only", config.STATIC_DIR)
+

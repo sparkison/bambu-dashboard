@@ -1,0 +1,89 @@
+import json
+from pathlib import Path
+
+from app import costs
+from app.printers import parse_ssdp
+from app.state import deep_merge, summarize
+from app.sync import cloud_spool_row, cloud_task_row, model_name
+
+FIX = Path(__file__).parent / "fixtures"
+PRINTER = {"serial": "01P00A000000001", "name": "Test Printer", "model": "P2S", "host": "10.0.0.5"}
+
+
+def load(name):
+    return json.loads((FIX / name).read_text())
+
+
+def test_summarize_real_p2s_report():
+    s = summarize(PRINTER, load("report_p2s.json")["print"], True, 1.0, now=1000.0)
+    assert s["state"] == "FINISH"
+    assert s["busy"] is False
+    assert s["job"]["percent"] == 100
+    assert s["temps"]["chamber"] == 19
+    assert len(s["ams"]) == 1
+    unit = s["ams"][0]
+    assert unit["humidity"] == 29
+    trays = unit["trays"]
+    assert [t["name"] for t in trays] == ["PLA Basic", "PLA Silk", "PLA Silk+", "PETG Basic"]
+    assert trays[0]["grams_left"] == 120 and trays[0]["code"] == "A00-W01"
+    assert trays[1]["colors"] == ["#7F3696FF", "#006EC9FF"]
+    assert trays[0]["uuid"] == "C8F9CEEFCEAB4384AD8226A372DC718E"
+    assert s["external"][0]["type"] == "TPU" and s["external"][0]["uuid"] is None
+
+
+def test_summarize_running_and_active_tray():
+    p = load("report_p2s.json")["print"]
+    deep_merge(p, {"gcode_state": "RUNNING", "mc_remaining_time": 30, "stg_cur": 0, "ams": {"tray_now": "2"}})
+    s = summarize(PRINTER, p, True, 1.0, now=1000.0)
+    assert s["busy"] and s["stage"] == "Printing"
+    assert s["job"]["eta"] == 1000.0 + 30 * 60
+    assert [t["active"] for t in s["ams"][0]["trays"]] == [False, False, True, False]
+    # deep_merge must keep the AMS unit list while updating tray_now
+    assert len(s["ams"][0]["trays"]) == 4
+
+
+def test_summarize_empty_state():
+    s = summarize(PRINTER, {}, False, None)
+    assert s["state"] == "UNKNOWN" and s["ams"] == [] and not s["has_data"]
+
+
+def test_hourly_rate_matches_spreadsheet():
+    rate = costs.hourly_rate(costs.merged({}))
+    assert round(rate["electricity"], 3) == 0.021
+    assert round(rate["depreciation"], 3) == 0.190
+    assert round(rate["maintenance"], 3) == 0.092
+    assert round(rate["total"], 3) == 0.303
+
+
+def test_task_costs():
+    c = costs.merged({"filament_prices": {"PLA Silk+": 20}})
+    finished = {"status": 2, "start_time": 0, "end_time": 3600, "est_seconds": 3600,
+                "filaments": [{"filament_id": "GFA00", "grams": 100}]}
+    r = costs.task_cost(finished, c, {}, now=10_000)
+    assert r["filament"] == round(100 * 0.015 * 1.08, 2) and r["machine"] == 0.3
+    silk = {**finished, "filaments": [{"filament_id": "GFA06", "grams": 100}]}
+    assert costs.task_cost(silk, c, {"GFA06": "PLA Silk+"}, now=10_000)["filament"] == round(100 * 0.02 * 1.08, 2)
+    failed = {**finished, "status": 3, "end_time": 900}  # stopped a quarter of the way in
+    r = costs.task_cost(failed, c, {}, now=10_000)
+    assert r["grams"] == 25 and r["hours"] == 0.25
+
+
+def test_cloud_rows_from_real_responses():
+    spools = [cloud_spool_row(h) for h in load("filaments.json")]
+    assert spools[0]["key"].startswith("cloud:") and spools[0]["rfid"]
+    assert spools[0]["net_weight"] == 120 and spools[0]["in_printer"] == 1
+    tasks = [cloud_task_row(h) for h in load("tasks.json")]
+    t = tasks[0]
+    assert t["start_time"] < t["end_time"]
+    assert t["filaments"][0]["grams"] == t["weight"]
+    assert t["filaments"][0]["color"].startswith("#")
+
+
+def test_parse_ssdp():
+    msg = ("NOTIFY * HTTP/1.1\r\nHost: 239.255.255.250:1990\r\nLocation: 10.0.0.5\r\n"
+           "NT: urn:bambulab-com:device:3dprinter:1\r\nUSN: 01P00A000000001\r\n"
+           "DevModel.bambu.com: N7\r\nDevName.bambu.com: Test Printer\r\n\r\n")
+    info = parse_ssdp(msg)
+    assert info["serial"] == "01P00A000000001" and info["host"] == "10.0.0.5"
+    assert model_name(info["model"]) == "P2S" and model_name("N7-V2") == "P2S"
+    assert parse_ssdp("NOTIFY * HTTP/1.1\r\nNT: upnp:rootdevice\r\n") is None
