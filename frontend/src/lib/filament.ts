@@ -23,11 +23,18 @@ const SHEEN: Record<Finish, string | null> = {
   matte: null,
 }
 
-/** CSS background for a filament: smooth gradient for multi-color, plus a finish-specific sheen. */
-export function filamentBackground(colors: (string | null | undefined)[], finish: Finish = "basic"): string | undefined {
+/** The plain filament color, or a smooth gradient for multi-color filaments. */
+export function filamentColor(colors: (string | null | undefined)[]): string | undefined {
   const list = colors.filter(Boolean).map(cssColor)
   if (list.length === 0) return undefined
-  const base = list.length === 1 ? `linear-gradient(${list[0]}, ${list[0]})` : `linear-gradient(135deg, ${list.join(", ")})`
+  return list.length === 1 ? `linear-gradient(${list[0]}, ${list[0]})` : `linear-gradient(135deg, ${list.join(", ")})`
+}
+
+/** CSS background for a filament: smooth gradient for multi-color, plus a finish-specific sheen. */
+export function filamentBackground(colors: (string | null | undefined)[], finish: Finish = "basic"): string | undefined {
+  const base = filamentColor(colors)
+  if (!base) return undefined
+  const list = colors.filter(Boolean).map(cssColor)
   const layers = [SHEEN[finish], base]
   const translucent = finish === "translucent" || list.some((c) => c.startsWith("rgba"))
   if (translucent) layers.push(CHECKER)

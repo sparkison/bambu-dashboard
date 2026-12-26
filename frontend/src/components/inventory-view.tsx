@@ -5,6 +5,7 @@ import { toast } from "sonner"
 
 import { AddSpoolDialog } from "@/components/add-spool-dialog"
 import { FilamentBand, FilamentSwatch } from "@/components/filament-swatch"
+import { FilamentVase } from "@/components/filament-vase"
 import { HorizontalScroller } from "@/components/horizontal-scroller"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -63,6 +64,7 @@ export function InventoryView() {
   const { data: printers } = usePrinters()
   const [query, setQuery] = useState("")
   const [material, setMaterial] = useState("all")
+  const [loadedOnly, setLoadedOnly] = useState(false)
   const [showEmpty, setShowEmpty] = useState(false)
   const [sort, setSortState] = useState<SortKey>(() => {
     const saved = localStorage.getItem("inventory-sort")
@@ -87,11 +89,12 @@ export function InventoryView() {
     const q = query.trim().toLowerCase()
     return (spools ?? []).filter((s) => {
       if (!showEmpty && s.depleted) return false
+      if (loadedOnly && !s.in_printer) return false
       if (material !== "all" && s.type !== material) return false
       if (q && ![s.name, s.type, s.tray_id_name, s.color, s.color_name].some((v) => v?.toLowerCase().includes(q))) return false
       return true
     })
-  }, [spools, query, material, showEmpty])
+  }, [spools, query, material, loadedOnly, showEmpty])
 
   const groups = useMemo(() => {
     const map = new Map<string, Group>()
@@ -194,6 +197,10 @@ export function InventoryView() {
           </SelectContent>
         </Select>
         <div className="flex h-9 items-center gap-2">
+          <Switch id="loaded-only" checked={loadedOnly} onCheckedChange={setLoadedOnly} />
+          <Label htmlFor="loaded-only">Loaded only</Label>
+        </div>
+        <div className="flex h-9 items-center gap-2">
           <Switch id="show-empty" checked={showEmpty} onCheckedChange={setShowEmpty} />
           <Label htmlFor="show-empty">Show used up</Label>
         </div>
@@ -295,7 +302,7 @@ function GroupCard({
       <FilamentBand colors={g.colors} name={g.name} className="h-2.5" />
       <CardContent className="flex flex-col gap-3 px-4">
         <div className="flex items-center gap-3">
-          <FilamentSwatch colors={g.colors} name={g.name} className="size-14" />
+          <FilamentVase colors={g.colors} name={g.name} className="size-16" />
           <div className="min-w-0 flex-1">
             <div className="truncate font-medium">{g.colorName ?? g.name}</div>
             <div className="truncate text-xs text-muted-foreground">

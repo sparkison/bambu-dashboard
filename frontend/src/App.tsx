@@ -68,9 +68,9 @@ export default function App() {
     <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="min-h-svh gap-0">
       <header className="sticky top-0 z-20 border-b bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex h-14 max-w-screen-2xl items-center gap-6 px-4">
-          <div className="flex items-center gap-2 font-semibold whitespace-nowrap">
+          <div className="flex flex-1 items-center gap-2 font-semibold whitespace-nowrap">
             <Printer className="size-5 text-emerald-600" />
-            <span className="hidden sm:inline">Bambu Dashboard</span>
+            <span className="hidden sm:inline md:hidden lg:inline">Bambu Dashboard</span>
             <span className="sm:hidden">{TABS.find((t) => t.id === tab)?.label}</span>
           </div>
 
@@ -86,7 +86,7 @@ export default function App() {
             })}
           </TabsList>
 
-          <div className="ml-auto flex items-center gap-2 text-sm text-muted-foreground sm:gap-3">
+          <div className="flex flex-1 items-center justify-end gap-2 text-sm text-muted-foreground sm:gap-3">
             {cloud?.expired && (
               <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setTab("settings")}>
                 <CloudAlert /> <span className="hidden lg:inline">Bambu login expired</span>

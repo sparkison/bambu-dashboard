@@ -14,7 +14,7 @@ import {
   Wind,
 } from "lucide-react"
 
-import { FilamentSwatch } from "@/components/filament-swatch"
+import { FilamentVase } from "@/components/filament-vase"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardAction } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
@@ -280,7 +280,7 @@ function SlotTile({ tray: t, label }: { tray: Tray; label: string }) {
           )}
         >
           <div className="flex items-center gap-2.5">
-            <FilamentSwatch colors={t.colors ?? [t.color]} name={t.name} className="size-11" active={t.active} />
+            <FilamentVase colors={t.colors ?? [t.color]} name={t.name} className="size-12" active={t.active} />
             <div className="min-w-0">
               <div className="font-medium text-muted-foreground">{label}</div>
               <div className="truncate text-sm leading-tight font-medium" title={t.color_name ?? t.name}>
