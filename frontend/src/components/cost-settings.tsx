@@ -13,6 +13,9 @@ import { useCosts, useSpools } from "@/hooks/use-live"
 import { api, type CostSettings } from "@/lib/api"
 import { hourlyRate } from "@/lib/costs"
 import { formatMoney } from "@/lib/format"
+import { cn } from "@/lib/utils"
+
+const PART_COLS = "sm:grid-cols-[minmax(0,1fr)_6rem_7rem_5rem_2.25rem]"
 
 export function CostSettingsCard() {
   const qc = useQueryClient()
@@ -56,7 +59,7 @@ export function CostSettingsCard() {
           <NumberField label={`Rate (${cur}/kWh)`} value={c.electricity_rate} step={0.0001} onChange={(v) => set("electricity_rate", v)} />
           <NumberField label="Printer draw (W)" value={c.printer_watts} onChange={(v) => set("printer_watts", v)} />
           <NumberField label="AMS drying draw (W)" value={c.drying_watts} onChange={(v) => set("drying_watts", v)} />
-          <div className="flex items-end gap-2 pb-2">
+          <div className="col-span-2 flex items-center gap-2 lg:col-span-1 lg:pb-2">
             <Switch
               id="drying-while"
               checked={c.drying_while_printing}
@@ -90,11 +93,11 @@ export function CostSettingsCard() {
           </div>
           {Object.entries(c.filament_prices).map(([name, price]) => (
             <div key={name} className="flex items-center gap-2">
-              <span className="flex-1 text-sm">{name}</span>
+              <span className="min-w-0 flex-1 truncate text-sm">{name}</span>
               <Input
                 type="number"
                 step={0.01}
-                className="w-28"
+                className="w-24 shrink-0"
                 value={price}
                 onChange={(e) => set("filament_prices", { ...c.filament_prices, [name]: Number(e.target.value) })}
               />
@@ -121,41 +124,54 @@ export function CostSettingsCard() {
 
         <div className="flex flex-col gap-3">
           <h3 className="text-sm font-medium">Wear parts & maintenance</h3>
-          <div className="grid grid-cols-[1fr_6rem_7rem_5rem_2.25rem] items-center gap-2 text-xs text-muted-foreground">
+          <div className={cn(PART_COLS, "hidden items-center gap-2 text-xs text-muted-foreground sm:grid")}>
             <span>Item</span>
             <span>Cost ({cur})</span>
             <span>Replace every (h)</span>
             <span className="text-right">Per hour</span>
             <span />
           </div>
-          {c.maintenance.map((m, i) => (
-            <div key={i} className="grid grid-cols-[1fr_6rem_7rem_5rem_2.25rem] items-center gap-2">
-              <Input
-                value={m.name}
-                onChange={(e) => set("maintenance", c.maintenance.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
-              />
-              <Input
-                type="number"
-                step={0.01}
-                value={m.cost}
-                onChange={(e) => set("maintenance", c.maintenance.map((x, j) => (j === i ? { ...x, cost: Number(e.target.value) } : x)))}
-              />
-              <Input
-                type="number"
-                value={m.hours}
-                onChange={(e) => set("maintenance", c.maintenance.map((x, j) => (j === i ? { ...x, hours: Number(e.target.value) } : x)))}
-              />
-              <span className="text-right text-sm tabular-nums">{m.hours ? formatMoney(m.cost / m.hours, cur) : "—"}</span>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Remove item"
-                onClick={() => set("maintenance", c.maintenance.filter((_, j) => j !== i))}
+          {c.maintenance.map((m, i) => {
+            const update = (patch: Partial<typeof m>) =>
+              set("maintenance", c.maintenance.map((x, j) => (j === i ? { ...x, ...patch } : x)))
+            return (
+              <div
+                key={i}
+                className={cn(PART_COLS, "grid grid-cols-2 gap-2 rounded-lg border p-3 sm:items-center sm:border-0 sm:p-0")}
               >
-                <Trash2 />
-              </Button>
-            </div>
-          ))}
+                <div className="col-span-2 flex gap-2 sm:contents">
+                  <Input
+                    aria-label="Item"
+                    placeholder="Item"
+                    className="min-w-0 flex-1"
+                    value={m.name}
+                    onChange={(e) => update({ name: e.target.value })}
+                  />
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Remove item"
+                    className="shrink-0 sm:order-last"
+                    onClick={() => set("maintenance", c.maintenance.filter((_, j) => j !== i))}
+                  >
+                    <Trash2 />
+                  </Button>
+                </div>
+                <label className="flex flex-col gap-1 sm:contents">
+                  <span className="text-xs text-muted-foreground sm:hidden">Cost ({cur})</span>
+                  <Input type="number" step={0.01} value={m.cost} onChange={(e) => update({ cost: Number(e.target.value) })} />
+                </label>
+                <label className="flex flex-col gap-1 sm:contents">
+                  <span className="text-xs text-muted-foreground sm:hidden">Replace every (h)</span>
+                  <Input type="number" value={m.hours} onChange={(e) => update({ hours: Number(e.target.value) })} />
+                </label>
+                <span className="col-span-2 text-xs text-muted-foreground tabular-nums sm:col-span-1 sm:text-right sm:text-sm sm:text-foreground">
+                  {m.hours ? formatMoney(m.cost / m.hours, cur) : "—"}
+                  <span className="sm:hidden"> per print hour</span>
+                </span>
+              </div>
+            )
+          })}
           <Button
             variant="outline"
             size="sm"
@@ -190,7 +206,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   return (
     <div className="flex flex-col gap-3">
       <h3 className="text-sm font-medium">{title}</h3>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{children}</div>
+      <div className="grid grid-cols-2 items-end gap-3 lg:grid-cols-4">{children}</div>
     </div>
   )
 }
@@ -243,8 +259,8 @@ function AddPriceRow({
     <div className="flex items-center gap-2">
       <Input
         list="filament-names"
-        placeholder="Filament name or material"
-        className="flex-1"
+        placeholder="e.g. PLA Silk+ or PETG"
+        className="min-w-0 flex-1"
         value={name}
         onChange={(e) => setName(e.target.value)}
       />
@@ -253,11 +269,12 @@ function AddPriceRow({
           <option key={s} value={s} />
         ))}
       </datalist>
-      <Input type="number" step={0.01} className="w-28" value={price} onChange={(e) => setPrice(Number(e.target.value))} />
+      <Input type="number" step={0.01} className="w-24 shrink-0" value={price} onChange={(e) => setPrice(Number(e.target.value))} />
       <Button
         variant="outline"
         size="icon"
         aria-label="Add price"
+        className="shrink-0"
         disabled={!name.trim()}
         onClick={() => {
           onAdd(name.trim(), price)

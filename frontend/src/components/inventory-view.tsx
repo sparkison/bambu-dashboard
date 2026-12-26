@@ -118,9 +118,13 @@ export function InventoryView() {
       {low.length > 0 && (
         <section className="flex flex-col gap-2">
           <h2 className="text-sm font-medium text-muted-foreground">Running low</h2>
-          <div className="flex flex-wrap gap-2">
+          {/* one row that scrolls sideways; the fade on the right hints there's more */}
+          <div className="flex snap-x gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)] pr-10 [&::-webkit-scrollbar]:hidden">
             {low.map((s) => (
-              <div key={s.key} className="flex items-center gap-2 rounded-full border py-1 pr-3 pl-1 text-sm">
+              <div
+                key={s.key}
+                className="flex shrink-0 snap-start items-center gap-2 rounded-full border py-1 pr-3 pl-1 text-sm whitespace-nowrap"
+              >
                 <FilamentSwatch colors={s.colors} name={s.name} className="size-7" hub={false} />
                 <span className="font-medium">{[s.color_name, s.name].filter(Boolean).join(" · ")}</span>
                 <span className="text-red-600 tabular-nums dark:text-red-400">{formatGrams(s.net_weight)}</span>

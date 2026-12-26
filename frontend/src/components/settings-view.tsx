@@ -36,7 +36,7 @@ export function SettingsView() {
       {required && (
         <div className="flex items-center justify-between gap-3 rounded-lg border bg-muted/40 px-4 py-2 text-sm text-muted-foreground">
           <span className="flex items-center gap-2">
-            <LockOpen className="size-4" /> Settings are unlocked in this browser.
+            <LockOpen className="size-4 shrink-0" /> Settings are unlocked in this browser.
           </span>
           <Button variant="outline" size="sm" onClick={() => lock.mutate()}>
             <Lock /> Lock
@@ -116,7 +116,7 @@ function AccountCard() {
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="max-sm:has-data-[slot=card-action]:grid-cols-1">
         <CardTitle className="flex items-center gap-2">
           {cloud?.connected ? <Cloud className="size-5" /> : <CloudOff className="size-5 text-muted-foreground" />}
           Bambu account
@@ -125,7 +125,7 @@ function AccountCard() {
           Optional. Adds your printers automatically and syncs the filament inventory and print history from Bambu
           Studio / Handy. Live printer status always comes straight from the printer on your network.
         </CardDescription>
-        <CardAction className="flex gap-2">
+        <CardAction className="flex flex-wrap gap-2 col-start-1 row-start-3 mt-2 justify-self-start sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:mt-0 sm:justify-self-end">
           {cloud?.connected ? (
             <>
               <Button variant="outline" onClick={() => sync.mutate()} disabled={sync.isPending || cloud.syncing}>
@@ -192,12 +192,12 @@ function PrintersCard() {
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="max-sm:has-data-[slot=card-action]:grid-cols-1">
         <CardTitle>Printers</CardTitle>
         <CardDescription>
           Printers on your network are found automatically when the container uses host networking.
         </CardDescription>
-        <CardAction>
+        <CardAction className="col-start-1 row-start-3 mt-2 justify-self-start sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:mt-0 sm:justify-self-end">
           <Button
             variant="outline"
             onClick={() => setDraft({ serial: "", name: "", host: "", hasAccessCode: false, isNew: true })}
@@ -211,7 +211,7 @@ function PrintersCard() {
           <p className="text-sm text-muted-foreground">No printers yet.</p>
         )}
         {data?.printers.map((p) => (
-          <div key={p.serial} className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
+          <div key={p.serial} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border p-3">
             <span
               className={cn(
                 "size-2.5 rounded-full",
@@ -219,28 +219,33 @@ function PrintersCard() {
               )}
             />
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 font-medium">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
                 {p.name ?? p.serial}
                 {p.model && <Badge variant="secondary">{p.model}</Badge>}
                 {p.source === "cloud" && <Badge variant="outline">From account</Badge>}
               </div>
-              <div className="text-xs text-muted-foreground">
+              <div className="text-xs break-words text-muted-foreground">
                 {p.serial} · {p.host ?? "IP not discovered yet"}
                 {!p.access_code && " · access code missing"}
                 {p.error_message && ` · ${p.error_message}`}
               </div>
             </div>
-            <Switch
-              checked={p.enabled}
-              aria-label="Enabled"
-              onCheckedChange={(enabled) => update.mutate({ serial: p.serial, enabled })}
-            />
-            <Button variant="ghost" size="icon" aria-label="Edit" onClick={() => edit(p)}>
-              <Pencil />
-            </Button>
-            <Button variant="ghost" size="icon" aria-label="Remove" onClick={() => remove.mutate(p.serial)}>
-              {remove.isPending && remove.variables === p.serial ? <Loader2 className="animate-spin" /> : <Trash2 />}
-            </Button>
+            {/* phones: controls on their own line under the printer details */}
+            <div className="flex w-full items-center gap-1 border-t pt-2 sm:w-auto sm:border-0 sm:pt-0">
+              <label className="mr-auto flex items-center gap-2 text-sm text-muted-foreground sm:mr-1">
+                <Switch
+                  checked={p.enabled}
+                  onCheckedChange={(enabled) => update.mutate({ serial: p.serial, enabled })}
+                />
+                <span className="sm:sr-only">Enabled</span>
+              </label>
+              <Button variant="ghost" size="icon" aria-label="Edit" onClick={() => edit(p)}>
+                <Pencil />
+              </Button>
+              <Button variant="ghost" size="icon" aria-label="Remove" onClick={() => remove.mutate(p.serial)}>
+                {remove.isPending && remove.variables === p.serial ? <Loader2 className="animate-spin" /> : <Trash2 />}
+              </Button>
+            </div>
           </div>
         ))}
         {data?.discovered.map((d) => (
@@ -248,7 +253,7 @@ function PrintersCard() {
             <Radar className="size-4 text-muted-foreground" />
             <div className="min-w-0 flex-1">
               <div className="font-medium">{d.name ?? d.serial}</div>
-              <div className="text-xs text-muted-foreground">
+              <div className="text-xs break-words text-muted-foreground">
                 Found on network · {d.serial} · {d.host}
               </div>
             </div>
