@@ -66,7 +66,8 @@ def cloud_spool_row(h: dict) -> dict:
 def cloud_task_row(h: dict) -> dict:
     filaments = []
     for m in h.get("amsDetailMapping") or []:
-        color = m.get("sourceColor") or m.get("targetColor")
+        # target: the spool that was used; source: the color in the design, which it may have replaced
+        color = m.get("targetColor") or m.get("sourceColor")
         filaments.append({
             "filament_id": m.get("filamentId") or None,
             "type": m.get("filamentType") or m.get("targetFilamentType") or None,
