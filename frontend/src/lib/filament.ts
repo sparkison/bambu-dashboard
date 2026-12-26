@@ -33,3 +33,32 @@ export function filamentBackground(colors: (string | null | undefined)[], finish
   if (translucent) layers.push(CHECKER)
   return layers.filter(Boolean).join(", ")
 }
+
+/**
+ * Sort key that orders colors like a rainbow: reds, oranges, yellows, greens, blues, violets, then pinks.
+ * Browns and beiges follow as their own group, then neutrals (white → gray → black). Compare keys element
+ * by element.
+ */
+export function rainbowKey(hex: string | null | undefined): [number, number, number] {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(hex ?? "")
+  if (!m) return [3, 0, 0] // unknown color: last
+  const [r, g, b] = [m[1], m[2], m[3]].map((x) => parseInt(x, 16) / 255)
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const l = (max + min) / 2
+  const d = max - min
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1))
+  if (s < 0.15 || l < 0.08 || l > 0.95) return [2, -l, 0] // neutral: lightest first
+  let h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
+  h = (h * 60 + 360) % 360
+  // earthy oranges (muted or dark) read as brown/beige rather than orange
+  if (h >= 15 && h <= 50 && (s < 0.5 || l < 0.35)) return [1, -l, h]
+  // start the wheel at 350° so deep reds lead and pinks (330–350°) come after violet
+  return [0, (h + 10) % 360, -l]
+}
+
+export function compareRainbow(a: string | null | undefined, b: string | null | undefined): number {
+  const ka = rainbowKey(a)
+  const kb = rainbowKey(b)
+  return ka[0] - kb[0] || ka[1] - kb[1] || ka[2] - kb[2]
+}

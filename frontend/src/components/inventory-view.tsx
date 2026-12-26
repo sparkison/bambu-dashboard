@@ -1,10 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { AlertTriangle, Lock, Package, PackageOpen, PackagePlus, Plus, Search, Trash2, Weight } from "lucide-react"
+import { AlertTriangle, ArrowUpDown, Lock, Package, PackageOpen, PackagePlus, Plus, Search, Trash2, Weight } from "lucide-react"
 import { useMemo, useState } from "react"
 import { toast } from "sonner"
 
 import { AddSpoolDialog } from "@/components/add-spool-dialog"
 import { FilamentBand, FilamentSwatch } from "@/components/filament-swatch"
+import { HorizontalScroller } from "@/components/horizontal-scroller"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -17,10 +18,25 @@ import { Switch } from "@/components/ui/switch"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useAuth, usePrinters, useSpools } from "@/hooks/use-live"
 import { api, type Spool } from "@/lib/api"
+import { compareRainbow } from "@/lib/filament"
 import { formatGrams, slotLabel } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 const LOW_PCT = 20
+
+const byMaterial = (a: Group, b: Group) =>
+  a.type.localeCompare(b.type) ||
+  a.name.localeCompare(b.name) ||
+  (a.colorName ?? "").localeCompare(b.colorName ?? "") ||
+  b.grams - a.grams
+
+const SORTS = {
+  material: { label: "Material", compare: byMaterial },
+  color: { label: "Color (rainbow)", compare: (a: Group, b: Group) => compareRainbow(a.colors[0], b.colors[0]) || byMaterial(a, b) },
+  most: { label: "Most left", compare: (a: Group, b: Group) => b.grams - a.grams || byMaterial(a, b) },
+  least: { label: "Least left", compare: (a: Group, b: Group) => a.grams - b.grams || byMaterial(a, b) },
+}
+type SortKey = keyof typeof SORTS
 
 type Group = {
   key: string
@@ -48,6 +64,14 @@ export function InventoryView() {
   const [query, setQuery] = useState("")
   const [material, setMaterial] = useState("all")
   const [showEmpty, setShowEmpty] = useState(false)
+  const [sort, setSortState] = useState<SortKey>(() => {
+    const saved = localStorage.getItem("inventory-sort")
+    return saved && saved in SORTS ? (saved as SortKey) : "material"
+  })
+  const setSort = (v: string) => {
+    setSortState(v as SortKey)
+    localStorage.setItem("inventory-sort", v)
+  }
   const [adding, setAdding] = useState(false)
   const { locked } = useAuth()
 
@@ -89,11 +113,8 @@ export function InventoryView() {
     }
     const list = [...map.values()]
     list.forEach((g) => g.spools.sort((a, b) => Number(b.in_printer) - Number(a.in_printer) || (b.net_weight ?? 0) - (a.net_weight ?? 0)))
-    return list.sort((a, b) => a.type.localeCompare(b.type) ||
-          a.name.localeCompare(b.name) ||
-          (a.colorName ?? "").localeCompare(b.colorName ?? "") ||
-          b.grams - a.grams)
-  }, [filtered])
+    return list.sort(SORTS[sort].compare)
+  }, [filtered, sort])
 
   const active = (spools ?? []).filter((s) => !s.depleted)
   const low = active.filter(isLow).sort((a, b) => (pct(a) ?? 0) - (pct(b) ?? 0))
@@ -118,8 +139,7 @@ export function InventoryView() {
       {low.length > 0 && (
         <section className="flex flex-col gap-2">
           <h2 className="text-sm font-medium text-muted-foreground">Running low</h2>
-          {/* one row that scrolls sideways; the fade on the right hints there's more */}
-          <div className="flex snap-x gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)] pr-10 [&::-webkit-scrollbar]:hidden">
+          <HorizontalScroller>
             {low.map((s) => (
               <div
                 key={s.key}
@@ -131,7 +151,7 @@ export function InventoryView() {
                 {where(s) && <Badge variant="outline">{where(s)}</Badge>}
               </div>
             ))}
-          </div>
+          </HorizontalScroller>
         </section>
       )}
 
@@ -154,6 +174,21 @@ export function InventoryView() {
             {materials.map((m) => (
               <SelectItem key={m} value={m}>
                 {m}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={sort} onValueChange={setSort}>
+          <SelectTrigger className="w-44" aria-label="Sort">
+            <span className="flex items-center gap-2">
+              <ArrowUpDown className="size-4 text-muted-foreground" />
+              <SelectValue />
+            </span>
+          </SelectTrigger>
+          <SelectContent>
+            {(Object.keys(SORTS) as SortKey[]).map((k) => (
+              <SelectItem key={k} value={k}>
+                {SORTS[k].label}
               </SelectItem>
             ))}
           </SelectContent>
