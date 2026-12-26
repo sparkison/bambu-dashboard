@@ -5,6 +5,7 @@ import time
 from datetime import datetime
 
 from .cloud import AuthExpired, BambuCloud, CloudError
+from .colors import norm_code, norm_hex
 from .db import Database
 from .printers import PrinterManager
 
@@ -110,6 +111,23 @@ def local_spool_row(serial: str, tray: dict) -> dict:
         "note": None,
         "updated_at": int(time.time()),
     }
+
+
+def same_filament(a: dict, b: dict) -> bool:
+    """Whether two spools are the same product and color."""
+    if a.get("filament_id") and b.get("filament_id"):
+        if a["filament_id"] != b["filament_id"]:
+            return False
+    elif not a.get("name") or (a["name"].lower() != (b.get("name") or "").lower()):
+        return False
+
+    def code(s: dict) -> str:
+        return norm_code((s.get("tray_id_name") or "").partition("-")[2])
+
+    if code(a) and code(a) == code(b):
+        return True
+    hexes = [norm_hex(c) for c in a.get("colors") or []]
+    return bool(hexes) and hexes == [norm_hex(c) for c in b.get("colors") or []]
 
 
 class CloudSync:
@@ -243,9 +261,30 @@ class CloudSync:
         if changed:
             self.printers.reload()
 
+    def _open_sealed(self, rows: list[dict]) -> None:
+        """Call before saving `rows`. Each spool whose RFID tag we haven't seen before was just opened, so it
+        replaces one sealed spool of the same filament that was added by hand, instead of counting twice."""
+        spools = self.db.spools()
+        known = {s["rfid"] for s in spools if s["rfid"]}
+        sealed = sorted(
+            (s for s in spools if s["source"] == "manual" and s["sealed"]), key=lambda s: s["updated_at"] or 0
+        )
+        for row in rows:
+            if not row["rfid"] or row["rfid"] in known or row["depleted"]:
+                continue
+            known.add(row["rfid"])
+            match = next((s for s in sealed if same_filament(s, row)), None)
+            if match:
+                sealed.remove(match)
+                self.db.execute("DELETE FROM spools WHERE key = ?", (match["key"],))
+                log.info("Sealed spool of %s (%s) was opened", row["name"], row["tray_id_name"])
+
     async def _sync_spools(self, client: BambuCloud) -> None:
         hits = await asyncio.to_thread(client.filaments)
         rows = [cloud_spool_row(h) for h in hits if h.get("id") is not None]
+        # On an account's first sync every spool is new to us, but that doesn't mean they were just opened
+        if self.db.query("SELECT 1 FROM spools WHERE source = 'cloud' LIMIT 1"):
+            self._open_sealed(rows)
         self.db.upsert_spools(rows)
         keys = [r["key"] for r in rows]
         rfids = [r["rfid"] for r in rows if r["rfid"]]
@@ -299,4 +338,5 @@ class CloudSync:
                 if self.db.query("SELECT 1 FROM spools WHERE rfid = ? AND source != 'local'", (tray["uuid"],)):
                     continue
                 rows.append(local_spool_row(serial, tray))
+        self._open_sealed(rows)
         self.db.upsert_spools(rows)

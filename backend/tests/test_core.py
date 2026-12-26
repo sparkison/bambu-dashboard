@@ -79,6 +79,67 @@ def test_cloud_rows_from_real_responses():
     assert t["filaments"][0]["color"].startswith("#")
 
 
+def _sync(tmp_path):
+    from types import SimpleNamespace
+
+    from app.db import Database
+    from app.sync import CloudSync
+
+    db = Database(tmp_path / "t.db")
+    return db, CloudSync(db, SimpleNamespace(tray_observers=[], job_observers=[]), "", 300)
+
+
+def _sealed(key, **kw):
+    return {"key": f"manual:{key}", "source": "manual", "filament_id": "GFA00", "tray_id_name": "A00-K0",
+            "name": "PLA Basic", "colors": ["#000000FF"], "net_weight": 1000, "in_printer": 0, "depleted": 0,
+            "sealed": 1, "updated_at": 1} | kw
+
+
+def _ams(uuid, code="A00-K00", color="#000000FF"):
+    return {"ams": [{"trays": [{"empty": False, "uuid": uuid, "filament_id": "GFA00", "code": code,
+                                "name": "PLA Basic", "type": "PLA", "color": color, "colors": [color]}]}]}
+
+
+def _hit(id_, rfid, **kw):
+    return {"id": id_, "RFID": rfid, "filamentId": "GFA00", "trayIdName": "A00-K00", "filamentName": "PLA Basic",
+            "colors": ["#000000FF"], "color": "#000000FF"} | kw
+
+
+def _cloud(sync, *hits):
+    import asyncio
+    from types import SimpleNamespace
+
+    asyncio.run(sync._sync_spools(SimpleNamespace(filaments=lambda: list(hits), filament_config=dict)))
+
+
+def test_loading_a_sealed_spool_replaces_it(tmp_path):
+    db, sync = _sync(tmp_path)
+    keys = lambda: sorted(s["key"] for s in db.spools())  # noqa: E731
+    _cloud(sync, _hit(1, "OLD"))
+    db.upsert_spools([_sealed("a"), _sealed("b", updated_at=2), _sealed("opened", sealed=0),
+                      _sealed("white", tray_id_name="A00-W1", colors=["#FFFFFFFF"])])
+    # loaded into the AMS: takes over the oldest sealed one, once, however often the printer reports it
+    sync.observe_trays("S", _ams("NEW"))
+    sync.observe_trays("S", _ams("NEW"))
+    assert keys() == ["cloud:1", "local:NEW", "manual:b", "manual:opened", "manual:white"]
+    # the same spool then arrives from the cloud: still only one was opened
+    _cloud(sync, _hit(1, "OLD"), _hit(2, "NEW"))
+    assert keys() == ["cloud:1", "cloud:2", "manual:b", "manual:opened", "manual:white"]
+    # another one, first seen through the cloud
+    _cloud(sync, _hit(1, "OLD"), _hit(2, "NEW"), _hit(3, "NEW2"))
+    assert keys() == ["cloud:1", "cloud:2", "cloud:3", "manual:opened", "manual:white"]
+    # a color without a sealed spool leaves the others alone
+    sync.observe_trays("S", _ams("RED", code="A00-R0", color="#C12E1FFF"))
+    assert {"manual:opened", "manual:white"} <= set(keys())
+
+
+def test_first_cloud_sync_keeps_sealed_spools(tmp_path):
+    db, sync = _sync(tmp_path)
+    db.upsert_spools([_sealed("a")])
+    _cloud(sync, _hit(1, "OLD"), _hit(2, "OLD2"))
+    assert "manual:a" in {s["key"] for s in db.spools()}
+
+
 def test_parse_ssdp():
     msg = ("NOTIFY * HTTP/1.1\r\nHost: 239.255.255.250:1990\r\nLocation: 10.0.0.5\r\n"
            "NT: urn:bambulab-com:device:3dprinter:1\r\nUSN: 01P00A000000001\r\n"

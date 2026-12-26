@@ -19,7 +19,7 @@ def norm_code(code: str) -> str:
     return f"{m.group(1)}{m.group(2)}" if m else code.upper()
 
 
-def _norm_hex(c: str | None) -> str:
+def norm_hex(c: str | None) -> str:
     c = (c or "").upper().lstrip("#")
     return c + "FF" if len(c) == 6 else c
 
@@ -46,7 +46,7 @@ class ColorNames:
             fila_id = e.get("fila_id")
             if not name or not fila_id:
                 continue
-            colors = [("#" + _norm_hex(c)) for c in e.get("fila_color") or []]
+            colors = [("#" + norm_hex(c)) for c in e.get("fila_color") or []]
             if e.get("color_code"):
                 by_code.setdefault((fila_id, norm_code(e["color_code"])), name)
             if colors:
@@ -73,7 +73,7 @@ class ColorNames:
                 return name
             filament_id = fila_id
         if filament_id and colors:
-            return self.by_hex.get((filament_id, tuple(_norm_hex(c) for c in colors)))
+            return self.by_hex.get((filament_id, tuple(norm_hex(c) for c in colors)))
         return None
 
     def entry_for(self, filament_id: str, color_code: str) -> dict | None:

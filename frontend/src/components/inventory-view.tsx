@@ -267,11 +267,29 @@ function GroupCard({
 }) {
   const qc = useQueryClient()
   const remove = useMutation({
-    mutationFn: api.deleteSpool,
-    onSuccess: () => {
+    mutationFn: (s: Spool) => api.deleteSpool(s.key),
+    onSuccess: (_, s) => {
       qc.invalidateQueries({ queryKey: ["spools"] })
-      toast.success("Spool removed")
+      toast.success("Spool removed", s.source === "manual" ? { action: { label: "Undo", onClick: () => restore.mutate(s) } } : undefined)
     },
+    onError: (e) => toast.error(e.message),
+  })
+  const restore = useMutation({
+    mutationFn: (s: Spool) =>
+      api.addSpools({
+        name: s.name ?? g.name,
+        type: s.type ?? g.type,
+        color: s.color ?? "#FFFFFFFF",
+        colors: s.colors,
+        filament_id: s.filament_id,
+        tray_id_name: s.tray_id_name,
+        total_weight: s.total_weight ?? 1000,
+        net_weight: s.net_weight,
+        note: s.note,
+        sealed: s.sealed,
+        quantity: 1,
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["spools"] }),
     onError: (e) => toast.error(e.message),
   })
   const addOne = useMutation({
@@ -338,7 +356,7 @@ function GroupCard({
             const p = pct(s)
             const location = where(s)
             return (
-              <div key={s.key} className="group/spool flex items-center gap-2 text-xs">
+              <div key={s.key} className="flex items-center gap-2 text-xs">
                 <Progress
                   value={s.depleted ? 0 : (p ?? 0)}
                   className="h-1.5 flex-1"
@@ -352,15 +370,15 @@ function GroupCard({
                 >
                   {s.depleted ? "empty" : formatGrams(s.net_weight)}
                 </span>
-                <div className="flex w-20 justify-end gap-1">
+                <div className="flex w-20 items-center justify-end gap-1.5">
                   {location && <Badge variant="secondary">{location}</Badge>}
                   {s.sealed && <Badge variant="outline">Sealed</Badge>}
                   {editable && s.source !== "cloud" && !location && (
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <button
-                          className="text-muted-foreground opacity-0 transition-opacity group-hover/spool:opacity-100 hover:text-destructive"
-                          onClick={() => remove.mutate(s.key)}
+                          className="-m-1.5 p-1.5 text-muted-foreground transition-colors hover:text-destructive"
+                          onClick={() => remove.mutate(s)}
                           aria-label="Remove spool"
                         >
                           <Trash2 className="size-3.5" />
