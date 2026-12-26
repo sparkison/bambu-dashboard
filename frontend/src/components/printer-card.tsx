@@ -291,7 +291,7 @@ function SlotTile({ tray: t, label }: { tray: Tray; label: string }) {
           <div className="mt-auto flex flex-col gap-1">
             {remain != null ? (
               <>
-                <Progress value={remain} className="h-1.5" indicatorClassName={low ? "bg-amber-500" : undefined} />
+                <Progress value={remain} className="h-1.5" indicatorClassName="bg-muted-foreground/50" />
                 <span className={cn("tabular-nums text-muted-foreground", low && "text-amber-700 dark:text-amber-400")}>
                   {t.grams_left != null ? formatGrams(t.grams_left) : `${remain}%`}
                 </span>

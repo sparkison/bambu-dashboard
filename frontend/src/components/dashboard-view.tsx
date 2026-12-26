@@ -441,7 +441,7 @@ function RunningLow({ spools, onMore }: { spools: Spool[]; onMore: () => void })
                   <span className="text-amber-700 tabular-nums dark:text-amber-400">{formatGrams(s.net_weight)}</span>
                 </div>
                 <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
-                  <div className="h-full rounded-full bg-amber-500" style={{ width: `${Math.max(2, pct)}%` }} />
+                  <div className="h-full rounded-full bg-muted-foreground/50" style={{ width: `${Math.max(2, pct)}%` }} />
                 </div>
               </div>
             </div>

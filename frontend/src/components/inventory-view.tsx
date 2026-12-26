@@ -342,9 +342,14 @@ function GroupCard({
                 <Progress
                   value={s.depleted ? 0 : (p ?? 0)}
                   className="h-1.5 flex-1"
-                  indicatorClassName={isLow(s) ? "bg-amber-500" : undefined}
+                  indicatorClassName="bg-muted-foreground/50"
                 />
-                <span className="w-14 text-right text-muted-foreground tabular-nums">
+                <span
+                  className={cn(
+                    "w-14 text-right text-muted-foreground tabular-nums",
+                    isLow(s) && "text-amber-700 dark:text-amber-400",
+                  )}
+                >
                   {s.depleted ? "empty" : formatGrams(s.net_weight)}
                 </span>
                 <div className="flex w-20 justify-end gap-1">

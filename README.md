@@ -11,11 +11,11 @@ A self-hosted dashboard for Bambu Lab 3D printers. Runs as a single Docker conta
 
 ## Screenshots
 
-![Dashboard: printer status, AMS slots, stats and charts](docs/screenshots/dashboard-v2.webp)
+![Dashboard: printer status, AMS slots, stats and charts](docs/screenshots/dashboard-v3.webp)
 
 | Inventory | Print history |
 | --- | --- |
-| ![Filament inventory grouped by product and color](docs/screenshots/inventory-v2.webp) | ![Print history with filament used and cost per print](docs/screenshots/prints-v2.webp) |
+| ![Filament inventory grouped by product and color](docs/screenshots/inventory-v3.webp) | ![Print history with filament used and cost per print](docs/screenshots/prints-v2.webp) |
 
 | Cost calculator | Settings |
 | --- | --- |
@@ -24,9 +24,9 @@ A self-hosted dashboard for Bambu Lab 3D printers. Runs as a single Docker conta
 On a phone, the tabs move to a bottom bar:
 
 <p>
-  <img src="docs/screenshots/mobile-dashboard-v2.webp" alt="Dashboard on a phone" width="260">
+  <img src="docs/screenshots/mobile-dashboard-v3.webp" alt="Dashboard on a phone" width="260">
   &nbsp;
-  <img src="docs/screenshots/mobile-inventory-v2.webp" alt="Inventory on a phone" width="260">
+  <img src="docs/screenshots/mobile-inventory-v3.webp" alt="Inventory on a phone" width="260">
 </p>
 
 ## Quick start (Docker Compose)
