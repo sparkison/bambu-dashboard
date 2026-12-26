@@ -4,7 +4,8 @@ import basic from "@/assets/vase/basic.png"
 import mask from "@/assets/vase/mask.png"
 import matte from "@/assets/vase/matte.png"
 import silk from "@/assets/vase/silk.png"
-import { filamentColor, finishOf, type Finish } from "@/lib/filament"
+import { filamentColor, finishOf, textureOf, type Finish } from "@/lib/filament"
+import { TEXTURES } from "@/lib/filament-textures"
 import { cssColor } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -22,15 +23,17 @@ export function FilamentVase({
   active,
 }: {
   colors: (string | null | undefined)[]
-  /** Product name, used to pick the finish (silk shine, matte…). */
+  /** Product name, used to pick the finish (silk shine, matte…) and texture (carbon fiber, marble…). */
   name?: string | null
   className?: string
   active?: boolean
 }) {
   const finish = finishOf(name)
+  const texture = textureOf(name)
   const color = filamentColor(colors)
+  const layers = [texture && color && TEXTURES[texture], SHADING[finish]].filter(Boolean)
   const vase: CSSProperties = {
-    background: `url("${SHADING[finish]}") center / 100% 100%, ${color ?? "linear-gradient(var(--muted), var(--muted))"}`,
+    background: `${layers.map((src) => `url("${src}") center / 100% 100%`).join(", ")}, ${color ?? "linear-gradient(var(--muted), var(--muted))"}`,
     maskImage: `url("${mask}")`,
     maskSize: "100% 100%",
     opacity: finish === "translucent" ? 0.75 : undefined,

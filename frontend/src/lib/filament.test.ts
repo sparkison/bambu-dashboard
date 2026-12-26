@@ -1,10 +1,17 @@
 import { expect, it } from "vitest"
 
-import { compareRainbow, filamentColor, finishOf } from "@/lib/filament"
+import { compareRainbow, filamentColor, finishOf, textureOf } from "@/lib/filament"
 
 it("guesses the finish from the product name", () => {
   const names = ["PLA Silk+", "PLA Matte", "PETG Translucent", "PLA Glow", "PLA Basic", null]
   expect(names.map(finishOf)).toEqual(["silk", "matte", "translucent", "glow", "basic", "basic"])
+})
+
+it("recognizes filaments with something mixed in", () => {
+  const names = ["PLA-CF", "PAHT-CF", "ABS-GF", "PLA Marble", "PLA Sparkle", "PLA Galaxy", "PLA Wood"]
+  expect(names.map(textureOf)).toEqual(["fiber", "fiber", "fiber", "marble", "sparkle", "sparkle", "wood"])
+  expect(["PLA Basic", "PETG HF", "TPU 95A HF", "PLA Silk+", null].map(textureOf)).toEqual(Array(5).fill(null))
+  expect(finishOf("PETG-CF")).toBe("matte")
 })
 
 it("blends multi-color filaments and skips missing colors", () => {

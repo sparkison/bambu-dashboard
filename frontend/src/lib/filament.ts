@@ -2,6 +2,18 @@ import { cssColor } from "@/lib/format"
 
 export type Finish = "basic" | "silk" | "matte" | "translucent" | "glow"
 
+export type Texture = "fiber" | "marble" | "sparkle" | "wood"
+
+/** What's mixed into the plastic, from a product name like "PETG-CF" or "PLA Marble". */
+export function textureOf(name: string | null | undefined): Texture | null {
+  const n = (name ?? "").toLowerCase()
+  if (/-[cg]f\b|(carbon|glass) fib/.test(n)) return "fiber"
+  if (/marble|granite/.test(n)) return "marble"
+  if (/sparkle|galaxy|glitter/.test(n)) return "sparkle"
+  if (n.includes("wood")) return "wood"
+  return null
+}
+
 /** Guess the surface finish from a product name like "PLA Silk+" or "PETG Translucent". */
 export function finishOf(name: string | null | undefined): Finish {
   const n = (name ?? "").toLowerCase()
@@ -9,6 +21,8 @@ export function finishOf(name: string | null | undefined): Finish {
   if (n.includes("matte")) return "matte"
   if (n.includes("translucent") || n.includes("transparent") || n.includes("clear")) return "translucent"
   if (n.includes("glow")) return "glow"
+  const texture = textureOf(name)
+  if (texture && texture !== "sparkle") return "matte"
   return "basic"
 }
 

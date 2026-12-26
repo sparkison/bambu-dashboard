@@ -2,6 +2,7 @@
 // with any filament color. Run by hand after changing the shape or lighting: node scripts/render-vase.mjs
 //
 // mask.png        white + alpha: the silhouette
+// texture-*.png   gray + alpha, drawn over the shading: specks, fibers or grain that wrap around the shape
 // <finish>.png    gray + alpha, drawn over the flat filament color: darkens it in shadow, adds white highlights
 import { mkdirSync, writeFileSync } from "node:fs"
 import path from "node:path"
@@ -54,10 +55,89 @@ const FINISHES = {
   silk: (d, r, s, rs) => ({ k: 0.3 + 0.66 * d + 0.18 * r, h: 0.03 + 0.07 * d + 0.6 * s ** 16 + 0.35 * rs ** 10 }),
 }
 
+/** Repeatable random numbers in 0..1 for a grid cell. */
+function rand(x, y, n) {
+  let h = Math.imul(x + 1013, 374761393) ^ Math.imul(y + 2027, 668265263) ^ Math.imul(n + 31, 1274126177)
+  h = Math.imul(h ^ (h >>> 13), 1274126177)
+  h = Math.imul(h ^ (h >>> 16), 2246822519)
+  return ((h ^ (h >>> 13)) >>> 0) / 2 ** 32
+}
+
+/** Smooth random waves, 0..1. */
+function noise(x, y, seed) {
+  const [i, j] = [Math.floor(x), Math.floor(y)]
+  const [f, g] = [smooth(x - i), smooth(y - j)]
+  return mix(mix(rand(i, j, seed), rand(i + 1, j, seed), f), mix(rand(i, j + 1, seed), rand(i + 1, j + 1, seed), f), g)
+}
+
+/** Calls draw(dx, dy, random) for the randomly placed marks near a point; returns the strongest [gray, alpha]. */
+function scatter(x, y, cell, seed, draw) {
+  const [i, j] = [Math.floor(x / cell), Math.floor(y / cell)]
+  let best = [0, 0]
+  for (let a = i - 1; a <= i + 1; a++) {
+    for (let b = j - 1; b <= j + 1; b++) {
+      const rnd = (n) => rand(a, b, seed + n)
+      const hit = draw(x - (a + rnd(0)) * cell, y - (b + rnd(1)) * cell, rnd)
+      if (hit[1] > best[1]) best = hit
+    }
+  }
+  return best
+}
+
+/** Short strand in a random direction: 1 on its center line, 0 outside. */
+function strand(dx, dy, turn, length, width) {
+  const [c, s] = [Math.cos(turn), Math.sin(turn)]
+  const along = Math.max(0, Math.abs(dx * c + dy * s) - length / 2)
+  return clamp(1.5 - Math.hypot(along, dy * c - dx * s) / width)
+}
+
+// Position on the surface (x around, y up) and how brightly it's lit -> [gray 0..1, alpha]
+const TEXTURES = {
+  // chopped fibers: mostly pale glints, some dark strands so they show on light colors too
+  fiber: (x, y, lit) => {
+    const layer = (cell, seed) =>
+      scatter(x, y, cell, seed, (dx, dy, rnd) => {
+        if (rnd(6) > 0.6) return [0, 0]
+        const on = strand(dx, dy, rnd(2) * Math.PI, mix(0.07, 0.17, rnd(3)), 0.011)
+        return rnd(4) < 0.62 ? [0.95, on * mix(0.15, 0.55, rnd(5)) * mix(0.35, 1, lit)] : [0.05, on * mix(0.2, 0.5, rnd(5))]
+      })
+    const [a, b] = [layer(0.1, 100), layer(0.13, 200)]
+    return a[1] > b[1] ? a : b
+  },
+  // stone: uneven dark flecks of mixed size with a few pale ones
+  marble: (x, y, lit) => {
+    const wobble = 0.75 + 0.5 * noise(x * 28, y * 28, 7)
+    const layer = (cell, seed, min, max, share) =>
+      scatter(x, y, cell, seed, (dx, dy, rnd) => {
+        if (rnd(2) > share) return [0, 0]
+        const radius = mix(min, max, rnd(3) ** 2) * wobble
+        const on = clamp((radius - Math.hypot(dx, dy * mix(0.8, 1.4, rnd(4)))) / 0.008 + 0.5)
+        return rnd(5) < 0.78 ? [mix(0.08, 0.3, rnd(6)), on * mix(0.5, 0.85, rnd(7))] : [0.95, on * 0.55 * mix(0.4, 1, lit)]
+      })
+    const [a, b] = [layer(0.17, 300, 0.022, 0.06, 0.75), layer(0.075, 400, 0.008, 0.02, 0.6)]
+    return a[1] > b[1] ? a : b
+  },
+  // glitter: small flakes, a few catching the light with a soft halo
+  sparkle: (x, y, lit) =>
+    scatter(x, y, 0.085, 500, (dx, dy, rnd) => {
+      const bright = rnd(2) ** 3
+      const d = Math.hypot(dx, dy) / mix(0.01, 0.024, bright)
+      return [1, Math.max(clamp(1.6 - d), bright * 0.45 * clamp(1 - d / 3)) * mix(0.3, 1, bright) * mix(0.35, 1, lit)]
+    }),
+  // grain: long wavy streaks running with the printed layers
+  wood: (x, y) => {
+    const bend = y + 0.1 * noise(x * 1.3, y * 1.5, 11) + 0.05 * x
+    const rings = 0.5 + 0.5 * Math.sin(bend * 46 + 5 * noise(x * 1.1, y * 3, 12))
+    const pores = noise(x * 5, bend * 60, 13)
+    return [0.06, 0.34 * rings ** 3 + 0.3 * clamp((pores - 0.62) * 4)]
+  },
+}
+
 function render() {
   const names = Object.keys(FINISHES)
   const cover = new Float64Array(SIZE * SIZE)
   const sums = Object.fromEntries(names.map((n) => [n, { k: new Float64Array(SIZE * SIZE), h: new Float64Array(SIZE * SIZE) }]))
+  const textures = Object.fromEntries(Object.keys(TEXTURES).map((n) => [n, { g: new Float64Array(SIZE * SIZE), a: new Float64Array(SIZE * SIZE) }]))
   const depth = new Float64Array(N)
   const angle = new Float64Array(N)
 
@@ -106,6 +186,12 @@ function render() {
         sums[name].k[px] += clamp(k)
         sums[name].h[px] += h
       }
+      const around = th > Math.PI ? th - 2 * Math.PI : th
+      for (const [name, sum] of Object.entries(textures)) {
+        const [g, a] = TEXTURES[name](0.9 * (around - TWIST * t * 0.5), y, args[0])
+        sum.g[px] += g * a
+        sum.a[px] += a
+      }
     }
   }
 
@@ -126,6 +212,15 @@ function render() {
       buf[i * 2 + 1] = Math.round(255 * alpha)
     }
     images[name] = bleed(buf)
+  }
+  for (const [name, { g, a }] of Object.entries(textures)) {
+    const buf = Buffer.alloc(SIZE * SIZE * 2)
+    for (let i = 0; i < cover.length; i++) {
+      if (!a[i]) continue
+      buf[i * 2] = Math.round(255 * (g[i] / a[i]))
+      buf[i * 2 + 1] = Math.round((255 * a[i]) / cover[i])
+    }
+    images[`texture-${name}`] = buf
   }
   return images
 }

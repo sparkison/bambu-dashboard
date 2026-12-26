@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react"
 
-import { filamentBackground, finishOf } from "@/lib/filament"
+import { filamentBackground, finishOf, textureOf } from "@/lib/filament"
+import { TEXTURES } from "@/lib/filament-textures"
 import { cssColor } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -19,7 +20,11 @@ export function FilamentSwatch({
 }) {
   const finish = finishOf(name)
   const background = filamentBackground(colors, finish)
-  const style: CSSProperties = { background }
+  const texture = textureOf(name)
+  // the texture is shaped like the vase: zoom in to its middle to fill the circle
+  const style: CSSProperties = {
+    background: background && texture ? `url("${TEXTURES[texture]}") center / 200%, ${background}` : background,
+  }
   if (finish === "glow" && background) style.boxShadow = `0 0 10px 1px ${cssColor(colors.find(Boolean))}`
 
   return (
