@@ -4,6 +4,7 @@ import { useMemo, useState } from "react"
 import { toast } from "sonner"
 
 import { AddSpoolDialog } from "@/components/add-spool-dialog"
+import { FilamentDialog } from "@/components/filament-dialog"
 import { FilamentBand, FilamentSwatch } from "@/components/filament-swatch"
 import { FilamentVase } from "@/components/filament-vase"
 import { HorizontalScroller } from "@/components/horizontal-scroller"
@@ -320,13 +321,29 @@ function GroupCard({
       <FilamentBand colors={g.colors} name={g.name} className="h-2.5" />
       <CardContent className="flex flex-col gap-3 px-4">
         <div className="flex items-center gap-3">
-          <FilamentVase colors={g.colors} name={g.name} className="size-16" />
-          <div className="min-w-0 flex-1">
-            <div className="truncate font-medium">{g.colorName ?? g.name}</div>
-            <div className="truncate text-xs text-muted-foreground">
-              {[g.colorName ? g.name : g.type, g.code].filter(Boolean).join(" · ")}
-            </div>
-          </div>
+          <FilamentDialog
+            name={g.name}
+            colorName={g.colorName}
+            code={g.code}
+            colors={g.colors}
+            spools={g.spools}
+            where={where}
+          >
+            <button
+              title="Show details"
+              className="group flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <FilamentVase colors={g.colors} name={g.name} className="size-16 transition-transform group-hover:scale-105" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium underline-offset-4 group-hover:underline">
+                  {g.colorName ?? g.name}
+                </span>
+                <span className="block truncate text-xs text-muted-foreground">
+                  {[g.colorName ? g.name : g.type, g.code].filter(Boolean).join(" · ")}
+                </span>
+              </span>
+            </button>
+          </FilamentDialog>
           <div className="text-right">
             <div className="font-semibold tabular-nums">{formatGrams(g.grams)}</div>
             <div className="flex items-center justify-end gap-1 text-xs text-muted-foreground">

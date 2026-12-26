@@ -189,6 +189,14 @@ async def camera_ws(websocket: WebSocket, serial: str):
 
 
 # --- inventory -------------------------------------------------------------------------
+def store_url(spool: dict) -> str | None:
+    if spool["vendor"] not in (None, "", "Bambu Lab"):
+        return None
+    _, _, color = (spool["tray_id_name"] or "").partition("-")
+    entry = colors.entry_for(spool["filament_id"], color) if color else None
+    return barcodes.store.url(entry and entry["code"], spool["name"])
+
+
 @app.get("/api/spools")
 def list_spools():
     live = printers.live_trays()
@@ -207,6 +215,7 @@ def list_spools():
         s["depleted"] = bool(s["depleted"])
         s["sealed"] = bool(s["sealed"])
         s["color_name"] = colors.lookup(s["filament_id"], s["tray_id_name"], s["colors"])
+        s["store_url"] = store_url(s)
         out.append(s)
     return out
 

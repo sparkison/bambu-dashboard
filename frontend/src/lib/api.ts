@@ -98,6 +98,8 @@ export type Spool = {
   filament_id: string | null
   tray_id_name: string | null
   color_name: string | null
+  /** Page in Bambu's online store */
+  store_url: string | null
   vendor: string | null
   type: string | null
   name: string | null

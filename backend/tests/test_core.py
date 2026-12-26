@@ -77,6 +77,8 @@ def test_cloud_rows_from_real_responses():
     assert t["start_time"] < t["end_time"]
     assert t["filaments"][0]["grams"] == t["weight"]
     assert t["filaments"][0]["color"].startswith("#")
+    swapped = {"id": 1, "amsDetailMapping": [{"sourceColor": "00B1B7FF", "targetColor": "7F3696FF"}]}
+    assert cloud_task_row(swapped)["filaments"][0]["color"] == "#7F3696FF"  # the spool used, not the design's color
 
 
 def _sync(tmp_path):
@@ -300,3 +302,29 @@ def test_makerworld_links(tmp_path):
     hit = {**load("tasks.json")[0], "designId": 42, "designTitle": "A model"}
     db.upsert_tasks([cloud_task_row(hit)])
     assert (db.tasks()[0]["design_id"], db.tasks()[0]["model_title"]) == (42, "A model")
+
+
+def test_store_links():
+    from app.store import StoreLinks
+
+    us = "https://us.store.bambulab.com"
+    links = StoreLinks({
+        "filaments": [{"id": "f", "name": "PLA Basic"}],
+        "variants": [{"id": "v", "filament_id": "f"}],
+        "sizes": [{"id": "1", "variant_id": "v", "article_number": "10101"},
+                  {"id": "2", "variant_id": "v", "article_number": "10100"},
+                  {"id": "3", "variant_id": "v", "article_number": "10102"}],
+        "purchase_links": [
+            {"size_id": "1", "url": f"{us}/products/pla-basic-filament"},
+            {"size_id": "1", "url": f"{us}/collections/pla/products/pla-basic-filament?variant=42"},
+            {"size_id": "2", "url": f"{us}/products/pla-basic-filament?id=7"},
+            {"size_id": "3", "url": "https://www.3djake.com/bambu-lab/pla?sai=1"},
+            {"size_id": "3", "url": "https://evil.example/store.bambulab.com/products/x"},
+            {"size_id": "gone", "url": f"{us}/products/x"},
+        ],
+    })
+    page = "https://store.bambulab.com/products/pla-basic-filament"
+    assert links.url("10101", "PLA Basic") == page + "?id=42"
+    assert links.url("10100", None) == page + "?id=7"
+    assert links.url("10102", "PLA Basic") == links.url(None, "PLA Basic") == page
+    assert links.url("99999", "Generic PLA") is None and StoreLinks().url(None, None) is None

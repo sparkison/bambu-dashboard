@@ -18,6 +18,7 @@ from curl_cffi import requests
 
 from .colors import ColorNames
 from .remote import CachedJson
+from .store import StoreLinks
 
 log = logging.getLogger(__name__)
 
@@ -47,6 +48,7 @@ class BarcodeIndex:
         self.colors = colors
         self.by_gtin: dict[str, dict] = {}
         self.by_label: dict[str, dict] = {}  # Bambu's own Code 128 label numbers
+        self.store = StoreLinks()
         self.source = CachedJson("barcode database", url, cache, self.load)
 
     def refresh(self, force: bool = False) -> None:
@@ -69,6 +71,7 @@ class BarcodeIndex:
             if s.get("barcode_identifier"):
                 by_label.setdefault(digits(str(s["barcode_identifier"])), info)
         self.by_gtin, self.by_label = by_gtin, by_label
+        self.store = StoreLinks(data)
 
     def resolve(self, raw: str, learned: dict[str, str] | None = None) -> dict:
         """-> {"query", "source", "color" (entry or None), "refill", "weight"}"""
