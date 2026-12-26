@@ -104,17 +104,16 @@ const TEXTURES = {
     const [a, b] = [layer(0.1, 100), layer(0.13, 200)]
     return a[1] > b[1] ? a : b
   },
-  // stone: uneven dark flecks of mixed size with a few pale ones
-  marble: (x, y, lit) => {
-    const wobble = 0.75 + 0.5 * noise(x * 28, y * 28, 7)
+  // stone: fine, soft gray flecks, stretched a little along the printed layers
+  marble: (x, y) => {
     const layer = (cell, seed, min, max, share) =>
       scatter(x, y, cell, seed, (dx, dy, rnd) => {
         if (rnd(2) > share) return [0, 0]
-        const radius = mix(min, max, rnd(3) ** 2) * wobble
-        const on = clamp((radius - Math.hypot(dx, dy * mix(0.8, 1.4, rnd(4)))) / 0.008 + 0.5)
-        return rnd(5) < 0.78 ? [mix(0.08, 0.3, rnd(6)), on * mix(0.5, 0.85, rnd(7))] : [0.95, on * 0.55 * mix(0.4, 1, lit)]
+        const radius = mix(min, max, rnd(3) ** 2)
+        const on = clamp((radius - Math.hypot(dx, dy * mix(1.3, 2.4, rnd(4)))) / 0.007 + 0.5)
+        return [mix(0.05, 0.28, rnd(5)), on * mix(0.3, 0.8, rnd(6) ** 1.5)]
       })
-    const [a, b] = [layer(0.17, 300, 0.022, 0.06, 0.75), layer(0.075, 400, 0.008, 0.02, 0.6)]
+    const [a, b] = [layer(0.068, 300, 0.012, 0.025, 0.75), layer(0.042, 400, 0.007, 0.012, 0.6)]
     return a[1] > b[1] ? a : b
   },
   // glitter: small flakes, a few catching the light with a soft halo
