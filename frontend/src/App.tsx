@@ -15,6 +15,7 @@ import { useEffect, useState } from "react"
 
 import { CalculatorView } from "@/components/calculator-view"
 import { DashboardView } from "@/components/dashboard-view"
+import { Footer } from "@/components/footer"
 import { InventoryView } from "@/components/inventory-view"
 import { PrintsView } from "@/components/prints-view"
 import { RefreshButton } from "@/components/refresh-button"
@@ -122,7 +123,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-screen-2xl px-3 py-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-4 sm:py-6 md:pb-6">
+      <main className="mx-auto w-full max-w-screen-2xl px-3 py-4 sm:px-4 sm:py-6">
         <TabsContent value="dashboard">
           <DashboardView onNavigate={setTab} />
         </TabsContent>
@@ -139,6 +140,9 @@ export default function App() {
           <SettingsView />
         </TabsContent>
       </main>
+
+      {/* on phones, leave room for the bottom navigation */}
+      <Footer className="mt-auto pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-0" />
 
       {/* Mobile bottom navigation */}
       <TabsPrimitive.List
