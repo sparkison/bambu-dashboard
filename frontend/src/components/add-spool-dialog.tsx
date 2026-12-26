@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { CircleCheck, CircleHelp, Loader2, Search } from "lucide-react"
-import { useMemo, useState } from "react"
+import { ChevronsUpDown, CircleCheck, CircleHelp, Loader2, Search } from "lucide-react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 
 import { BarcodeScanButton } from "@/components/barcode-scan-button"
@@ -14,17 +14,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Switch } from "@/components/ui/switch"
 import { api, type BarcodeResult, type ColorEntry, type ColorProduct } from "@/lib/api"
 import { cn } from "@/lib/utils"
@@ -174,34 +175,16 @@ function AddSpoolForm({ onDone }: { onDone: () => void }) {
       {/* 2. Product and color */}
       <div className="flex flex-col gap-2">
         <Label>Product</Label>
-        <Select
+        <ProductPicker
+          groups={byType}
           value={isCustom ? CUSTOM : productId}
-          onValueChange={(v) => {
+          placeholder={isLoading ? "Loading…" : "Choose a filament"}
+          onChange={(v) => {
             setProductId(v)
             setColorCode("")
             setSearch("")
           }}
-        >
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder={isLoading ? "Loading…" : "Choose a filament"} />
-          </SelectTrigger>
-          <SelectContent className="max-h-80">
-            {byType.map(([type, list]) => (
-              <SelectGroup key={type}>
-                <SelectLabel>{type}</SelectLabel>
-                {list.map((p) => (
-                  <SelectItem key={p.filament_id} value={p.filament_id}>
-                    {p.name}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            ))}
-            <SelectGroup>
-              <SelectLabel>Other</SelectLabel>
-              <SelectItem value={CUSTOM}>Not listed / other brand…</SelectItem>
-            </SelectGroup>
-          </SelectContent>
-        </Select>
+        />
       </div>
 
       {product && !isCustom && (
@@ -335,6 +318,10 @@ function ColorPicker({
     ? product.colors.filter((c) => [c.name, c.code, c.color_code].some((v) => v?.toLowerCase().includes(q)))
     : product.colors
   const selected = product.colors.find((c) => c.code === value)
+  const gridRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (value) gridRef.current?.querySelector(`[data-color="${value}"]`)?.scrollIntoView({ block: "nearest" })
+  }, [value, product.filament_id])
 
   return (
     <div className="flex flex-col gap-2">
@@ -352,7 +339,7 @@ function ColorPicker({
           />
         )}
       </div>
-      <div className="grid max-h-52 grid-cols-3 gap-1.5 overflow-y-auto rounded-md border p-1.5 sm:grid-cols-4">
+      <div ref={gridRef} className="grid max-h-52 grid-cols-3 gap-1.5 overflow-y-auto rounded-md border p-1.5 sm:grid-cols-4">
         {colors.map((c) => (
           <ColorButton key={c.code} color={c} product={product.name} active={c.code === value} onClick={() => onChange(c.code)} />
         ))}
@@ -378,8 +365,7 @@ function ColorButton({
   return (
     <button
       type="button"
-      // bring a color picked by a barcode lookup into view
-      ref={active ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined}
+      data-color={color.code}
       onClick={onClick}
       aria-pressed={active}
       title={`${color.name} (${color.code})`}
@@ -391,6 +377,77 @@ function ColorButton({
       <FilamentSwatch colors={color.colors} name={product} className="size-9" hub={false} />
       <span className="line-clamp-2 leading-tight">{color.name}</span>
     </button>
+  )
+}
+
+function ProductPicker({
+  groups,
+  value,
+  placeholder,
+  onChange,
+}: {
+  groups: [string, ColorProduct[]][]
+  value: string
+  placeholder: string
+  onChange: (filamentId: string) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const selected = groups.flatMap(([, list]) => list).find((p) => p.filament_id === value)
+  const label = value === CUSTOM ? "Not listed / other brand" : selected?.name
+  const pick = (v: string) => {
+    onChange(v)
+    setOpen(false)
+  }
+
+  return (
+    // modal: the list is portaled outside the dialog, whose scroll lock would otherwise swallow the wheel
+    <Popover open={open} onOpenChange={setOpen} modal>
+      <PopoverTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          role="combobox"
+          aria-expanded={open}
+          className="w-full justify-between font-normal"
+        >
+          <span className={cn("truncate", !label && "text-muted-foreground")}>{label ?? placeholder}</span>
+          <ChevronsUpDown className="text-muted-foreground" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-(--radix-popover-trigger-width) p-0">
+        <Command>
+          <CommandInput placeholder="Search products…" />
+          <CommandList className="max-h-72">
+            <CommandEmpty>No product found.</CommandEmpty>
+            {groups.map(([type, list]) => (
+              <CommandGroup key={type} heading={type}>
+                {list.map((p) => (
+                  <CommandItem
+                    key={p.filament_id}
+                    value={p.filament_id}
+                    keywords={[p.name, p.type]}
+                    onSelect={() => pick(p.filament_id)}
+                    data-checked={value === p.filament_id}
+                  >
+                    <span className="flex-1 truncate">{p.name}</span>
+                    <span className="text-xs text-muted-foreground tabular-nums">
+                      {p.colors.length} {p.colors.length === 1 ? "color" : "colors"}
+                    </span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            ))}
+            <CommandGroup heading="Other">
+              <CommandItem value={CUSTOM} keywords={["other", "not listed", "brand", "custom"]} onSelect={() => pick(CUSTOM)}
+                data-checked={value === CUSTOM}
+              >
+                <span className="flex-1">Not listed / other brand…</span>
+              </CommandItem>
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
   )
 }
 
