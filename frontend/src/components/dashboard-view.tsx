@@ -23,21 +23,17 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useCosts, usePrinters, useSpools, useTasks } from "@/hooks/use-live"
 import type { Spool, Task } from "@/lib/api"
 import { formatDate, formatDuration, formatGrams, formatMoney } from "@/lib/format"
+import { LOW_PCT, lowSpools, spoolPct } from "@/lib/low-stock"
 import { cn } from "@/lib/utils"
 
 export type NavTarget = "inventory" | "prints" | "calculator" | "settings"
 
 const DAYS = 30
-const LOW_PCT = 20
 const DAY = 86400
 
 function dayKey(epoch: number) {
   const d = new Date(epoch * 1000)
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
-}
-
-function spoolPct(s: Spool) {
-  return s.total_weight ? ((s.net_weight ?? 0) / s.total_weight) * 100 : null
 }
 
 export function DashboardView({ onNavigate }: { onNavigate: (t: NavTarget) => void }) {
@@ -61,9 +57,7 @@ export function DashboardView({ onNavigate }: { onNavigate: (t: NavTarget) => vo
       success: month.length ? (month.filter((t) => t.status !== 3).length / month.length) * 100 : null,
       grams: active.reduce((s, x) => s + (x.net_weight ?? 0), 0),
       spoolCount: active.length,
-      low: active
-        .filter((s) => (spoolPct(s) ?? 100) <= LOW_PCT)
-        .sort((a, b) => (spoolPct(a) ?? 0) - (spoolPct(b) ?? 0)),
+      low: lowSpools(spools),
     }
   }, [tasks, spools, now])
 
@@ -419,7 +413,7 @@ function RunningLow({ spools, onMore }: { spools: Spool[]; onMore: () => void })
     <Card>
       <CardHeader>
         <CardTitle>Running low</CardTitle>
-        <CardDescription>Spools at {LOW_PCT}% or less</CardDescription>
+        <CardDescription>{LOW_PCT}% or less left, with no other spool to take over</CardDescription>
         <CardAction>
           <Button variant="ghost" size="sm" onClick={onMore}>
             Inventory <ArrowUpRight />

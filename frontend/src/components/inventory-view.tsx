@@ -22,9 +22,8 @@ import { useAuth, usePrinters, useSpools } from "@/hooks/use-live"
 import { api, type Spool } from "@/lib/api"
 import { compareRainbow } from "@/lib/filament"
 import { formatGrams, slotLabel } from "@/lib/format"
+import { filamentKey, LOW_PCT, lowSpools, spoolPct } from "@/lib/low-stock"
 import { cn } from "@/lib/utils"
-
-const LOW_PCT = 20
 
 const byMaterial = (a: Group, b: Group) =>
   a.type.localeCompare(b.type) ||
@@ -49,15 +48,6 @@ type Group = {
   colors: string[]
   spools: Spool[]
   grams: number
-}
-
-function pct(s: Spool) {
-  return s.total_weight ? Math.round(((s.net_weight ?? 0) / s.total_weight) * 100) : null
-}
-
-function isLow(s: Spool) {
-  const p = pct(s)
-  return !s.depleted && p != null && p <= LOW_PCT
 }
 
 export function InventoryView() {
@@ -100,7 +90,7 @@ export function InventoryView() {
   const groups = useMemo(() => {
     const map = new Map<string, Group>()
     for (const s of filtered) {
-      const key = `${s.name}|${s.color_name ?? s.tray_id_name ?? s.colors.join(",")}`
+      const key = filamentKey(s)
       const g = map.get(key) ?? {
         key,
         name: s.name ?? s.type ?? "Unknown",
@@ -121,7 +111,7 @@ export function InventoryView() {
   }, [filtered, sort])
 
   const active = (spools ?? []).filter((s) => !s.depleted)
-  const low = active.filter(isLow).sort((a, b) => (pct(a) ?? 0) - (pct(b) ?? 0))
+  const low = lowSpools(active)
   const totalGrams = active.reduce((sum, s) => sum + (s.net_weight ?? 0), 0)
 
   if (isLoading) return <Skeleton className="h-96 rounded-xl" />
@@ -231,7 +221,7 @@ export function InventoryView() {
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {groups.map((g) => (
-            <GroupCard key={g.key} group={g} where={where} editable={!locked} />
+            <GroupCard key={g.key} group={g} low={low} where={where} editable={!locked} />
           ))}
         </div>
       )}
@@ -259,10 +249,12 @@ function StatCard({ icon: Icon, label, value, warn }: { icon: typeof Package; la
 
 function GroupCard({
   group: g,
+  low,
   where,
   editable,
 }: {
   group: Group
+  low: Spool[]
   where: (s: Spool) => string | null
   editable: boolean
 }) {
@@ -370,7 +362,7 @@ function GroupCard({
         </div>
         <div className="flex flex-col gap-2">
           {g.spools.map((s) => {
-            const p = pct(s)
+            const p = spoolPct(s)
             const location = where(s)
             return (
               <div key={s.key} className="flex items-center gap-2 text-xs">
@@ -382,7 +374,7 @@ function GroupCard({
                 <span
                   className={cn(
                     "w-14 text-right text-muted-foreground tabular-nums",
-                    isLow(s) && "text-amber-700 dark:text-amber-400",
+                    low.includes(s) && "text-amber-700 dark:text-amber-400",
                   )}
                 >
                   {s.depleted ? "empty" : formatGrams(s.net_weight)}
