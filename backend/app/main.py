@@ -250,20 +250,24 @@ def _online_titles(gtin: str) -> list[str] | None:
 @app.get("/api/barcode")
 def lookup_barcode(code: list[str] = Query(...)):
     """Identify a spool from what's on its box. Several codes may be given (every barcode found in a
-    photo); the first one recognized wins."""
+    photo, plus an SKU read off the label); the first one recognized wins. `remember` names a barcode
+    to save with the color picked when the spool is added (it was unknown, or only guessed online)."""
     codes = list(dict.fromkeys(c.strip() for c in code if c.strip()))
     if not codes:
         raise HTTPException(400, "Enter a barcode, filament code or SKU.")
     learned = db.get_setting("barcodes", {}) or {}
     results = [barcodes.resolve(c, learned) for c in codes]
+    unknown_gtin = next((r["query"] for r in results if not r["color"] and gtin14(r["query"])), None)
     if hit := next((r for r in results if r["color"]), None):
-        return hit | {"learnable": False, "title": None}
+        # e.g. the SKU text identified a spool whose barcode isn't known yet: learn the barcode
+        remember = unknown_gtin if hit["source"] in ("SKU", "filament code") else None
+        return hit | {"remember": remember, "title": None}
 
     # not known locally: ask the online database about the first retail barcode
-    gtin_code = next((c for c in codes if gtin14(c)), None)
-    out = next((r for r in results if r["query"] == gtin_code), results[0]) | {"learnable": True, "title": None}
-    if gtin_code and config.BARCODE_LOOKUP_URL:
-        titles = _online_titles(gtin14(gtin_code)) or []
+    out = next((r for r in results if r["query"] == unknown_gtin), results[0])
+    out = out | {"remember": out["query"], "title": None}
+    if unknown_gtin and config.BARCODE_LOOKUP_URL:
+        titles = _online_titles(gtin14(unknown_gtin)) or []
         for title in titles:
             if entry := barcodes.match_title(title):
                 return out | {"source": "UPCitemdb", "color": entry, "title": title}
@@ -403,8 +407,9 @@ if config.STATIC_DIR.is_dir():
     async def spa(path: str):
         if path.startswith("api/"):
             raise HTTPException(404)
-        file = config.STATIC_DIR / path
-        if path and file.is_file() and config.STATIC_DIR in file.resolve().parents:
+        root = config.STATIC_DIR.resolve()
+        file = (root / path).resolve()
+        if path and file.is_file() and root in file.parents:
             return FileResponse(file)
         return FileResponse(config.STATIC_DIR / "index.html")
 else:

@@ -54,15 +54,25 @@ export function PrinterCard({
   const status = statusOf(p)
   const hasSpools = p.ams.length > 0 || p.external.length > 0
 
+  // Wide: the external spool sits beside the AMS slots (one row) instead of on a row of its own.
+  const sideBySide = wide && p.ams.length > 0 && p.external.length > 0
   const spools = (
-    <div className="flex flex-col gap-4">
-      {p.ams.map((unit) => (
-        <AmsSection key={unit.id} unit={unit} count={p.ams.length} />
-      ))}
+    <div className={cn("flex flex-col gap-4", sideBySide && "lg:grid lg:grid-cols-[minmax(0,4fr)_minmax(0,1fr)] lg:gap-2")}>
+      {p.ams.length > 0 && (
+        <div className="flex flex-col gap-4">
+          {p.ams.map((unit) => (
+            <AmsSection key={unit.id} unit={unit} count={p.ams.length} />
+          ))}
+        </div>
+      )}
       {p.external.length > 0 && (
         <div className="flex flex-col gap-2">
-          <div className="text-xs font-medium tracking-wide text-muted-foreground uppercase">External spool</div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div
+            className={cn("text-xs font-medium tracking-wide text-muted-foreground uppercase", sideBySide && "lg:text-right")}
+          >
+            {sideBySide ? "External" : "External spool"}
+          </div>
+          <div className={cn("grid grid-cols-2 gap-2 sm:grid-cols-4", sideBySide && "lg:flex-1 lg:grid-cols-1")}>
             {p.external.map((t, i) => (
               <SlotTile key={i} tray={t} label="Ext" />
             ))}
@@ -92,7 +102,7 @@ export function PrinterCard({
             <span>{p.error_message ?? "Connecting to printer…"}</span>
           </div>
         ) : (
-          <div className={cn("grid gap-4", wide && hasSpools && "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] lg:gap-8")}>
+          <div className={cn("grid gap-4", wide && hasSpools && "lg:grid-cols-[minmax(17rem,1fr)_minmax(0,2.6fr)] lg:gap-8")}>
             <div className="flex flex-col gap-4">
               <JobSection printer={p} task={task} currency={currency} active={p.busy} />
               {p.error ? (

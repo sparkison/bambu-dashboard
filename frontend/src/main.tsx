@@ -18,7 +18,7 @@ createRoot(document.getElementById("root")!).render(
       <QueryClientProvider client={queryClient}>
         <TooltipProvider delayDuration={200}>
           <App />
-          <Toaster position="bottom-right" />
+          <Toaster position="bottom-right" duration={6000} />
         </TooltipProvider>
       </QueryClientProvider>
     </ThemeProvider>

@@ -21,7 +21,8 @@ from .remote import CachedJson
 
 log = logging.getLogger(__name__)
 
-_SKU = re.compile(r"^([A-Z]\d{2})-([A-Z]\d{1,3})(?:-|$)")
+# "A06-P00-1.75-1000-SPL-US", also typed loosely: "a06p00", "A06 P00"
+_SKU = re.compile(r"^([A-Z]\d{2})[-\s]?([A-Z]\d{1,3})(?=[-\s.]|$)")
 
 
 def digits(code: str) -> str:
@@ -78,8 +79,10 @@ class BarcodeIndex:
         if re.fullmatch(r"\d{5}", code) and code in entries:
             return out | {"source": "filament code", "color": entries[code]}
 
-        if m := _SKU.match(code.upper()):
-            entry = self.colors.entry_for(f"GF{m.group(1)}", m.group(2))
+        if m := _SKU.match(code.upper()):  # filament id + color code
+            # OCR can double a digit ("P000" for "P00"): try the shorter color code too
+            entry = self.colors.entry_for(f"GF{m.group(1)}", m.group(2)) or (
+                len(m.group(2)) == 4 and self.colors.entry_for(f"GF{m.group(1)}", m.group(2)[:3]))
             if entry:
                 return out | {"source": "SKU", "color": entry}
 

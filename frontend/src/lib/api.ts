@@ -228,8 +228,8 @@ export type BarcodeResult = {
   color: ColorEntry | null
   refill: boolean | null
   weight: number | null
-  /** the color picked when adding is remembered for this code (unknown, or only guessed online) */
-  learnable: boolean
+  /** barcode to save with the color picked when adding (it was unknown, or only guessed online) */
+  remember: string | null
   /** product title from the online lookup, when it was consulted and listed the code */
   title: string | null
 }

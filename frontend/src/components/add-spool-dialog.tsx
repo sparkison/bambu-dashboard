@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
 
 import { BarcodeScanButton } from "@/components/barcode-scan-button"
+import type { Scan } from "@/lib/barcode"
 import { FilamentSwatch } from "@/components/filament-swatch"
 import { Button } from "@/components/ui/button"
 import {
@@ -60,6 +61,7 @@ function AddSpoolForm({ onDone }: { onDone: () => void }) {
 
   const [code, setCode] = useState("")
   const [result, setResult] = useState<BarcodeResult | null>(null)
+  const [reading, setReading] = useState(false)
   const [productId, setProductId] = useState("")
   const [colorCode, setColorCode] = useState("")
   const [search, setSearch] = useState("")
@@ -98,6 +100,39 @@ function AddSpoolForm({ onDone }: { onDone: () => void }) {
     lookup.mutate(v)
   }
 
+  // Whether barcodes identify a spool on their own (an online guess doesn't count: the SKU confirms it)
+  const isKnown = async (codes: string[]) => {
+    const r = await api.barcode(codes)
+    return !!r.color && r.source !== "UPCitemdb"
+  }
+
+  // A scanned picture: try its barcodes first; if they don't identify the spool, read the SKU printed on
+  // the label (the barcode then gets remembered, so the next box of that color is instant).
+  const onScan = async (scan: Scan) => {
+    let r: BarcodeResult | null = null
+    if (scan.codes.length) {
+      setCode(scan.codes[0])
+      r = await lookup.mutateAsync(scan.codes).catch(() => null)
+      if (!r || (r.color && r.source !== "UPCitemdb")) return // identified (an online guess is double-checked)
+    }
+    setReading(true)
+    try {
+      const sku = await scan.readSku()
+      if (sku) await lookup.mutateAsync([sku, ...scan.codes]).catch(() => null)
+      else if (!scan.skipped)
+        toast.error(
+          scan.codes.length
+            ? "Couldn't read the SKU on the label. Type it in (e.g. A06-P00), or pick the color below."
+            : "No barcode or SKU found. Try a closer, sharper photo, or type the SKU from the label.",
+          { duration: 10000 },
+        )
+    } catch (e) {
+      toast.error(`Couldn't read the label: ${e instanceof Error ? e.message : e}`, { duration: 10000 })
+    } finally {
+      setReading(false)
+    }
+  }
+
   const name = isCustom ? customName.trim() : (product?.name ?? "")
   const ready = isCustom ? !!name : !!color && !!product
 
@@ -120,7 +155,7 @@ function AddSpoolForm({ onDone }: { onDone: () => void }) {
             filament_id: color!.filament_id,
             color_code: color!.code,
             // an unrecognized (or only guessed) barcode is remembered for the color picked here
-            barcode: result?.learnable ? result.query : null,
+            barcode: result?.remember ?? null,
             total_weight: weight,
             sealed,
             quantity,
@@ -164,14 +199,20 @@ function AddSpoolForm({ onDone }: { onDone: () => void }) {
             variant="outline"
             size="icon"
             aria-label="Look up"
-            disabled={!code.trim() || lookup.isPending}
+            disabled={!code.trim() || lookup.isPending || reading}
             onClick={() => runLookup([code])}
           >
             {lookup.isPending ? <Loader2 className="animate-spin" /> : <Search />}
           </Button>
-          <BarcodeScanButton onCodes={runLookup} />
+          <BarcodeScanButton onScan={onScan} isKnown={isKnown} />
         </div>
-        {result && <LookupResult result={result} />}
+        {reading ? (
+          <p className="flex items-center gap-2 rounded-md bg-muted/60 px-3 py-2 text-sm text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" /> Reading the SKU off the label…
+          </p>
+        ) : (
+          result && <LookupResult result={result} />
+        )}
       </div>
 
       {/* 2. Product and color */}
@@ -297,7 +338,7 @@ function LookupResult({ result }: { result: BarcodeResult }) {
   const extra = [
     result.refill === true ? "refill" : result.refill === false ? "with spool" : null,
     `via ${result.source}`,
-    guessed ? "check the color below" : null,
+    guessed ? "check the color below" : result.remember ? "barcode will be remembered" : null,
   ]
   return (
     <div

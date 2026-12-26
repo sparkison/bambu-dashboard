@@ -160,6 +160,8 @@ def test_barcode_resolve(tmp_path):
     learned = {index.learn_key("850076167417"): "33102"}
     assert index.resolve("0850076167417", learned)["source"] == "remembered"  # UPC-A and EAN-13 forms match
     assert index.resolve("hello")["color"] is None
+    for typed in ("a00k00", "A00 K00", "A00-K0", "A00-K000"):
+        assert index.resolve(typed)["source"] == "SKU"
     assert tray_code(colors.entries["33102"]) == "G00-B00"
     cat = colors.catalog({"GFA00": "PLA"})
     assert [p["type"] for p in cat] == ["PETG", "PLA"]
@@ -212,13 +214,14 @@ def test_barcode_endpoint_multi_and_online(tmp_path, monkeypatch):
 
     # a lot number and the retail barcode from one photo: the retail barcode is looked up online
     r = c.get("/api/barcode", params=[("code", "LOT-2025-11"), ("code", "0850076167165")]).json()
-    assert r["source"] == "UPCitemdb" and r["color"]["code"] == "13702" and r["learnable"]
+    assert r["source"] == "UPCitemdb" and r["color"]["code"] == "13702" and r["remember"] == "0850076167165"
     c.get("/api/barcode", params={"code": "0850076167165"})
     assert len(calls) == 1  # cached
 
-    # an SKU found alongside wins without going online
-    r = c.get("/api/barcode", params=[("code", "0850076160000"), ("code", "A06-P00-1.75-1000-SPL-US")]).json()
-    assert r["source"] == "SKU" and not r["learnable"] and len(calls) == 1
+    # an SKU read off the label wins without going online, and the unknown barcode is offered to learn
+    r = c.get("/api/barcode", params=[("code", "0850076160000"), ("code", "a06p00")]).json()
+    assert r["source"] == "SKU" and r["remember"] == "0850076160000" and len(calls) == 1
+    assert c.get("/api/barcode", params={"code": "A06P00"}).json()["remember"] is None
 
     r = c.get("/api/barcode", params={"code": "0850076160000"}).json()
-    assert r["color"] is None and r["learnable"] and r["query"] == "0850076160000"
+    assert r["color"] is None and r["remember"] == "0850076160000"

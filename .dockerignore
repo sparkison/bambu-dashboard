@@ -10,3 +10,4 @@ data
 probe-output
 tools
 backend/tests
+frontend/public/ocr
