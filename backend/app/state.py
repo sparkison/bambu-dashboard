@@ -5,6 +5,8 @@ Pure functions only, so they're easy to test against captured reports.
 import time
 from typing import Any
 
+from .makerworld import model_url
+
 EMPTY_UUID = "0" * 32
 EMPTY_TAG = "0" * 16
 
@@ -151,6 +153,7 @@ def summarize(printer: dict, p: dict, connected: bool, last_update: float | None
         "job": {
             "name": p.get("subtask_name") or None,
             "task_id": str(p.get("task_id")) if p.get("task_id") not in (None, "", "0") else None,
+            "model_url": model_url(p.get("design_id")),
             "percent": _int(p.get("mc_percent")),
             "remaining_min": remaining_min,
             "eta": now + remaining_min * 60 if active and remaining_min else None,

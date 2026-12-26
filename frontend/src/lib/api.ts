@@ -45,6 +45,8 @@ export type Printer = {
   job: {
     name: string | null
     task_id: string | null
+    /** MakerWorld page of the model being printed */
+    model_url: string | null
     percent: number | null
     remaining_min: number | null
     eta: number | null
@@ -128,6 +130,8 @@ export type Task = {
   title: string | null
   plate: string | null
   cover: string | null
+  model_title: string | null
+  model_url: string | null
   status: number | null
   start_time: number | null
   end_time: number | null

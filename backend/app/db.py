@@ -179,7 +179,8 @@ class Database:
     def tasks(self, limit: int = 500, offset: int = 0) -> list[dict]:
         rows = self.query(
             "SELECT id, printer_serial, title, plate, cover, status, start_time, end_time, "
-            "est_seconds, weight, filaments FROM tasks ORDER BY start_time DESC LIMIT ? OFFSET ?",
+            "est_seconds, weight, filaments, json_extract(raw, '$.designId') AS design_id, "
+            "json_extract(raw, '$.designTitle') AS model_title FROM tasks ORDER BY start_time DESC LIMIT ? OFFSET ?",
             (limit, offset),
         )
         for r in rows:

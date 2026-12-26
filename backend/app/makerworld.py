@@ -10,6 +10,12 @@ class MakerWorldError(Exception):
     pass
 
 
+def model_url(design_id: int | str | None) -> str | None:
+    """Page for the model a print came from; None for prints that aren't from MakerWorld (id 0 or missing)."""
+    design_id = str(design_id or "")
+    return f"https://makerworld.com/en/models/{design_id}" if design_id.isdigit() and int(design_id) else None
+
+
 def parse_url(url: str) -> tuple[int, int | None]:
     """Returns (design id, profile id or None) from a MakerWorld model link."""
     m = re.search(r"makerworld\.com(?:\.cn)?/(?:[a-z]{2}(?:-[a-z]{2})?/)?models/(\d+)", url, re.I)
@@ -64,7 +70,7 @@ def normalize(design: dict, profile_id: int | None) -> dict:
         "id": design.get("id"),
         "title": design.get("title"),
         "cover": design.get("coverUrl"),
-        "url": f"https://makerworld.com/en/models/{design.get('id')}",
+        "url": model_url(design.get("id")),
         "creator": creator.get("name"),
         "profiles": profiles,
         "selected_profile_id": selected,

@@ -13,6 +13,7 @@ import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from "recharts"
 
 import { FilamentSwatch } from "@/components/filament-swatch"
 import { PrintThumbnail } from "@/components/print-thumbnail"
+import { PrintTitle } from "@/components/print-title"
 import { PrinterCard } from "@/components/printer-card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -395,7 +396,7 @@ function RecentPrints({ tasks, currency, onMore }: { tasks: Task[]; currency: st
           <div key={t.id} className="flex items-center gap-3 border-b py-2.5 first:pt-0 last:border-0 last:pb-0">
             <PrintThumbnail src={t.cover} className="size-10" />
             <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-medium">{t.title ?? "Untitled"}</div>
+              <PrintTitle title={t.title ?? "Untitled"} url={t.model_url} className="text-sm" />
               <div className="text-xs text-muted-foreground tabular-nums">
                 {formatDate(t.start_time)} · {formatDuration(t.cost.hours * 60)}
               </div>

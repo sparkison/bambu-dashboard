@@ -288,3 +288,15 @@ def test_barcode_endpoint_multi_and_online(tmp_path, monkeypatch):
 
     r = c.get("/api/barcode", params={"code": "0850076160000"}).json()
     assert r["color"] is None and r["remember"] == "0850076160000"
+
+
+def test_makerworld_links(tmp_path):
+    from app.db import Database
+    from app.makerworld import model_url
+
+    assert model_url("2866881") == model_url(2866881) == "https://makerworld.com/en/models/2866881"
+    assert [model_url(v) for v in (None, "", 0, "0", "x")] == [None] * 5
+    db = Database(tmp_path / "t.db")
+    hit = {**load("tasks.json")[0], "designId": 42, "designTitle": "A model"}
+    db.upsert_tasks([cloud_task_row(hit)])
+    assert (db.tasks()[0]["design_id"], db.tasks()[0]["model_title"]) == (42, "A model")

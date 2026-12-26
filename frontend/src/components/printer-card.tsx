@@ -17,6 +17,7 @@ import {
 import { CameraDialog } from "@/components/camera-dialog"
 import { FilamentVase } from "@/components/filament-vase"
 import { PrintThumbnail } from "@/components/print-thumbnail"
+import { PrintTitle } from "@/components/print-title"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardAction } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
@@ -105,7 +106,7 @@ export function PrinterCard({
             <span>{p.error_message ?? "Connecting to printer…"}</span>
           </div>
         ) : (
-          <div className={cn("grid gap-4", wide && hasSpools && "lg:grid-cols-[minmax(17rem,1fr)_minmax(0,2.6fr)] lg:gap-8")}>
+          <div className={cn("grid grid-cols-1 gap-4", wide && hasSpools && "lg:grid-cols-[minmax(17rem,1fr)_minmax(0,2.6fr)] lg:gap-8")}>
             <div className="flex flex-col gap-4">
               <JobSection printer={p} task={task} currency={currency} active={p.busy} />
               {p.error ? (
@@ -140,15 +141,20 @@ function JobSection({
   active: boolean
 }) {
   const percent = p.job.percent ?? 0
+  // Prints of a ready-made profile are named after its settings ("0.16mm layer, 2 walls"); show the model's name
+  const modelTitle = task?.model_title
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
         {task?.cover && <PrintThumbnail src={task.cover} className="size-16 rounded-lg" />}
         <div className="min-w-0 flex-1">
           <div className="text-xs text-muted-foreground">{active ? "Now printing" : "Last job"}</div>
-          <div className="truncate font-medium" title={p.job.name ?? undefined}>
-            {p.job.name ?? "No recent job"}
-          </div>
+          <PrintTitle title={modelTitle ?? p.job.name ?? "No recent job"} url={p.job.model_url} />
+          {modelTitle && p.job.name && modelTitle !== p.job.name && (
+            <div className="truncate text-xs text-muted-foreground" title={p.job.name}>
+              {p.job.name}
+            </div>
+          )}
         </div>
         {active && <div className="text-3xl font-semibold tabular-nums">{percent}%</div>}
       </div>

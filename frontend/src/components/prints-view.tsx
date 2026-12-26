@@ -3,6 +3,7 @@ import { useMemo, useState } from "react"
 
 import { FilamentSwatch } from "@/components/filament-swatch"
 import { PrintThumbnail } from "@/components/print-thumbnail"
+import { PrintTitle } from "@/components/print-title"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -206,7 +207,7 @@ export function PrintsView() {
                 <Checkbox checked={selected.has(t.id)} onCheckedChange={(v) => toggle(t.id, v === true)} />
                 <PrintThumbnail src={t.cover} />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-medium">{t.title ?? "Untitled"}</div>
+                  <PrintTitle title={t.title ?? "Untitled"} url={t.model_url} className="text-sm" />
                   <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                     <span className="flex -space-x-1.5">
                       {t.filaments.map((f, i) => (
@@ -260,9 +261,7 @@ export function PrintsView() {
                       <PrintThumbnail src={t.cover} />
                     </TableCell>
                     <TableCell className="max-w-64">
-                      <div className="truncate font-medium" title={t.title ?? undefined}>
-                        {t.title ?? "Untitled"}
-                      </div>
+                      <PrintTitle title={t.title ?? "Untitled"} url={t.model_url} />
                       <div className="truncate text-xs text-muted-foreground">{subtitle(t)}</div>
                     </TableCell>
                     <TableCell className="text-muted-foreground">{formatDate(t.start_time)}</TableCell>

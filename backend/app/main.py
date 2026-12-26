@@ -336,6 +336,7 @@ def list_tasks(limit: int = 500, offset: int = 0):
     now = time.time()
     tasks = db.tasks(limit, offset)
     for t in tasks:
+        t["model_url"] = makerworld.model_url(t.pop("design_id"))
         t["cost"] = costs.task_cost(t, c, names, now)
         for f in t["filaments"]:
             f["name"] = names.get(f.get("filament_id") or "")
