@@ -119,3 +119,7 @@ The UI is React + Vite + Tailwind with [shadcn/ui](https://ui.shadcn.com) (Radix
 ### Releases
 
 GitHub Actions lints and tests the backend and frontend, checks dependencies for known vulnerabilities (`npm audit`, `pip-audit`; also every Monday), and then builds a multi-arch image (amd64 + arm64) on every push to `main`, publishing it to GitHub Container Registry as `ghcr.io/<owner>/bambu-dashboard:latest`. Tag `vX.Y.Z` to publish a versioned image. After the first publish, make the package public under the repo's *Packages* settings if you want others to be able to pull it without logging in.
+
+## License
+
+[MIT](LICENSE) © 2026 [sparkison](https://github.com/sparkison)
