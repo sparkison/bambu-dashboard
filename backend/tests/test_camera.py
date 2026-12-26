@@ -4,6 +4,7 @@ from contextlib import aclosing
 
 import pytest
 from app import camera
+from app.auth import COOKIE
 from app.camera import CameraError, Cameras
 from app.main import app, auth, db
 from app.state import summarize
@@ -86,6 +87,10 @@ def test_websocket_checks_lock_and_origin(monkeypatch):
             pass
         monkeypatch.setattr(auth, "password", "secret")
         with client.websocket_connect("/ws/camera/CAMTEST") as ws:
-            assert "locked" in ws.receive_json()["error"]
+            assert ws.receive_json()["locked"] is True
+        cookie = {"cookie": f"{COOKIE}={auth.make_token()}"}
+        with client.websocket_connect("/ws/camera/CAMTEST", headers=cookie) as ws:
+            assert ws.receive_bytes() == b"jpeg1"
+            assert ws.receive_json() == {"error": "gone"}
     finally:
         db.delete_printer("CAMTEST")

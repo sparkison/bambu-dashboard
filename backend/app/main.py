@@ -163,7 +163,9 @@ async def camera_ws(websocket: WebSocket, serial: str):
     async def stream():
         try:
             if not auth.authenticated(websocket):
-                raise CameraError("The camera is locked. Enter your password on the Settings page to see it.")
+                await websocket.send_json({"error": "The camera is locked.", "locked": True})
+                await websocket.close()
+                return
             if not p or not p["host"] or not p["access_code"]:
                 raise CameraError("This printer has no IP address or access code yet.")
             async with aclosing(cameras.watch(p["host"], p["access_code"])) as frames:

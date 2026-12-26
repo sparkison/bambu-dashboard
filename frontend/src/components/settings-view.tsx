@@ -8,10 +8,10 @@ import { CostSettingsCard } from "@/components/cost-settings"
 import { PrinterDialog, type PrinterDraft } from "@/components/printer-dialog"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
-import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
+import { UnlockForm } from "@/components/unlock-form"
 import { useAuth, useCloud } from "@/hooks/use-live"
 import { api, type PrinterConfig } from "@/lib/api"
 import { formatDate, formatRelative } from "@/lib/format"
@@ -51,16 +51,6 @@ export function SettingsView() {
 }
 
 function UnlockCard() {
-  const qc = useQueryClient()
-  const [password, setPassword] = useState("")
-  const unlock = useMutation({
-    mutationFn: () => api.unlock(password),
-    onSuccess: (s) => {
-      qc.setQueryData(["auth"], s)
-      setPassword("")
-    },
-  })
-
   return (
     <Card className="mx-auto w-full max-w-sm">
       <CardHeader>
@@ -70,26 +60,7 @@ function UnlockCard() {
         <CardDescription>Enter the admin password to change printers, costs or the Bambu account.</CardDescription>
       </CardHeader>
       <CardContent>
-        <form
-          className="flex flex-col gap-3"
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (password) unlock.mutate()
-          }}
-        >
-          <Input
-            type="password"
-            autoComplete="current-password"
-            placeholder="Password"
-            autoFocus
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          {unlock.isError && <p className="text-sm text-destructive">{unlock.error.message}</p>}
-          <Button type="submit" disabled={!password || unlock.isPending}>
-            {unlock.isPending && <Loader2 className="animate-spin" />} Unlock
-          </Button>
-        </form>
+        <UnlockForm />
       </CardContent>
     </Card>
   )

@@ -1,8 +1,9 @@
-import { Maximize, RotateCw, Video, VideoOff } from "lucide-react"
+import { Lock, Maximize, RotateCw, Video, VideoOff } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { UnlockForm } from "@/components/unlock-form"
 import type { Printer } from "@/lib/api"
 
 /** Button that opens the printer's camera. Video is only fetched while the dialog is open. */
@@ -32,6 +33,7 @@ function CameraView({ serial }: { serial: string }) {
   const box = useRef<HTMLDivElement>(null)
   const [playing, setPlaying] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [locked, setLocked] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [visible, setVisible] = useState(!document.hidden)
 
@@ -57,7 +59,11 @@ function CameraView({ serial }: { serial: string }) {
     }
     ws.onmessage = (e) => {
       if (done) return
-      if (typeof e.data === "string") return fail(JSON.parse(e.data).error)
+      if (typeof e.data === "string") {
+        const msg = JSON.parse(e.data)
+        setLocked(!!msg.locked)
+        return fail(msg.error)
+      }
       const next = URL.createObjectURL(new Blob([e.data], { type: "image/jpeg" }))
       if (img.current) img.current.src = next
       if (url) URL.revokeObjectURL(url)
@@ -75,7 +81,19 @@ function CameraView({ serial }: { serial: string }) {
 
   const retry = () => {
     setError(null)
+    setLocked(false)
     setAttempt((n) => n + 1)
+  }
+
+  if (locked) {
+    return (
+      <div className="mx-auto flex w-full max-w-xs flex-col gap-3 py-6">
+        <p className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+          <Lock className="size-4 shrink-0" /> Enter the dashboard password to watch.
+        </p>
+        <UnlockForm onUnlocked={retry} />
+      </div>
+    )
   }
 
   return (
