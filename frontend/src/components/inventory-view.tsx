@@ -68,7 +68,7 @@ export function InventoryView() {
   const [showEmpty, setShowEmpty] = useState(false)
   const [sort, setSortState] = useState<SortKey>(() => {
     const saved = localStorage.getItem("inventory-sort")
-    return saved && saved in SORTS ? (saved as SortKey) : "material"
+    return saved && saved in SORTS ? (saved as SortKey) : "color"
   })
   const setSort = (v: string) => {
     setSortState(v as SortKey)

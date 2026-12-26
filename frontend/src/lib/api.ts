@@ -59,6 +59,8 @@ export type Printer = {
     chamber: number | null
   }
   speed: string | null
+  /** null: this model can't share its camera on the LAN */
+  camera: "on" | "off" | null
   wifi: string | null
   error: number | null
   hms_count: number

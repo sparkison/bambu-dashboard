@@ -1,6 +1,6 @@
-"""Optional admin password (ADMIN_PASSWORD) guarding everything that changes data.
+"""Optional admin password (ADMIN_PASSWORD) guarding everything that changes data, and the camera.
 
-Viewing stays open. Unlocking sets an HttpOnly cookie holding a signed expiry; the signing key is
+Other viewing stays open. Unlocking sets an HttpOnly cookie holding a signed expiry; the signing key is
 derived from the password plus a per-install secret, so changing the password logs everyone out.
 """
 import hashlib
@@ -8,7 +8,7 @@ import hmac
 import secrets
 import time
 
-from fastapi import HTTPException, Request
+from fastapi import HTTPException, Request, WebSocket
 
 from . import config
 from .db import Database
@@ -45,7 +45,7 @@ class Auth:
         expected = hmac.new(self._key, exp.encode(), hashlib.sha256).hexdigest()
         return hmac.compare_digest(sig, expected) and exp.isdigit() and int(exp) > time.time()
 
-    def authenticated(self, request: Request) -> bool:
+    def authenticated(self, request: Request | WebSocket) -> bool:
         return not self.required or self.valid(request.cookies.get(COOKIE))
 
     def require(self, request: Request) -> None:

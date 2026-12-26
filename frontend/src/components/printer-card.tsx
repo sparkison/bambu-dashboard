@@ -14,6 +14,7 @@ import {
   Wind,
 } from "lucide-react"
 
+import { CameraDialog } from "@/components/camera-dialog"
 import { FilamentVase } from "@/components/filament-vase"
 import { PrintThumbnail } from "@/components/print-thumbnail"
 import { Badge } from "@/components/ui/badge"
@@ -91,7 +92,8 @@ export function PrinterCard({
           {p.name}
         </CardTitle>
         <CardDescription>{[p.model, p.host].filter(Boolean).join(" · ") || p.serial}</CardDescription>
-        <CardAction>
+        <CardAction className="flex items-center gap-2">
+          {p.connected && p.camera && <CameraDialog printer={p} />}
           <Badge className={cn("h-6 px-2.5 text-xs", status.className)}>{status.label}</Badge>
         </CardAction>
       </CardHeader>

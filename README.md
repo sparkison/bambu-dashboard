@@ -3,6 +3,7 @@
 A self-hosted dashboard for Bambu Lab 3D printers. Runs as a single Docker container on your LAN.
 
 - **Live printer status:** printing / free, progress, time left, finish time, layers, temperatures. Status comes straight from each printer over your local network, and you can add as many printers as you have.
+- **Live camera view:** watch the print from the printer's own camera. Turn on **LAN Only Liveview** in the camera settings on the printer's screen; the printer stays connected to Bambu's cloud (this is not *LAN Only Mode*). Tested on a P2S. P1 and A1 printers use a different camera system and aren't supported yet.
 - **AMS at a glance:** what's loaded in every slot, with color, material, grams left, and AMS humidity and temperature.
 - **Filament inventory:** every spool you've ever loaded, synced from your Bambu account, grouped by product and color, with a "running low" list.
 - **Adding sealed spools:** scan the box label with your phone camera (or type the 5-digit filament code or the SKU, e.g. `A06-P00`) and the product and color are filled in. If the barcode isn't known yet, the app reads the SKU printed on the label instead (text recognition runs in your browser) and remembers the barcode for next time. Or pick the product and a named color from Bambu's color list. Each inventory card also has a one-tap "add a sealed spool" button for restocking a color you already have. (Browsers only allow a live camera view over HTTPS; on plain `http://` the Scan button takes a photo instead, which works just as well.)
@@ -11,11 +12,11 @@ A self-hosted dashboard for Bambu Lab 3D printers. Runs as a single Docker conta
 
 ## Screenshots
 
-![Dashboard: printer status, AMS slots, stats and charts](docs/screenshots/dashboard-v3.webp)
+![Dashboard: printer status, AMS slots, stats and charts](docs/screenshots/dashboard-v4.webp)
 
 | Inventory | Print history |
 | --- | --- |
-| ![Filament inventory grouped by product and color](docs/screenshots/inventory-v3.webp) | ![Print history with filament used and cost per print](docs/screenshots/prints-v2.webp) |
+| ![Filament inventory grouped by product and color](docs/screenshots/inventory-v4.webp) | ![Print history with filament used and cost per print](docs/screenshots/prints-v2.webp) |
 
 | Cost calculator | Settings |
 | --- | --- |
@@ -24,9 +25,9 @@ A self-hosted dashboard for Bambu Lab 3D printers. Runs as a single Docker conta
 On a phone, the tabs move to a bottom bar:
 
 <p>
-  <img src="docs/screenshots/mobile-dashboard-v3.webp" alt="Dashboard on a phone" width="260">
+  <img src="docs/screenshots/mobile-dashboard-v4.webp" alt="Dashboard on a phone" width="260">
   &nbsp;
-  <img src="docs/screenshots/mobile-inventory-v3.webp" alt="Inventory on a phone" width="260">
+  <img src="docs/screenshots/mobile-inventory-v4.webp" alt="Inventory on a phone" width="260">
 </p>
 
 ## Quick start (Docker Compose)
@@ -61,7 +62,7 @@ Printers announce themselves with UDP broadcasts, which a normal (bridged) Docke
 | Variable | Default | |
 |---|---|---|
 | `PORT` | `8000` | Web UI port |
-| `ADMIN_PASSWORD` | *(none)* | Locks everything that changes data (printer setup, costs, Bambu account, adding/removing spools) behind a password. Viewing stays open. Unlocking lasts 30 days per browser. |
+| `ADMIN_PASSWORD` | *(none)* | Locks everything that changes data (printer setup, costs, Bambu account, adding/removing spools) and the camera behind a password. Other viewing stays open. Unlocking lasts 30 days per browser. |
 | `DATA_DIR` | `/data` | Where the SQLite database lives |
 | `CLOUD_SYNC_INTERVAL` | `300` | Seconds between Bambu account syncs (prints also trigger a sync when they start and finish) |
 | `DISCOVERY` | `true` | Listen for printer broadcasts on UDP 2021 |
@@ -91,7 +92,7 @@ Open browser tabs only talk to the dashboard, so more viewers don't mean more re
 
 The Bambu cloud API is **unofficial**. It's the API Bambu Studio and Handy use, documented by the community ([OpenBambuAPI](https://github.com/Doridian/OpenBambuAPI)). Bambu can change it without notice. If it breaks, live status keeps working, because that comes straight from the printer. Without an account, loaded RFID spools are still tracked locally from the AMS.
 
-**Security:** set `ADMIN_PASSWORD` so others on your network can view but not change settings. The dashboard is still meant for your home network only. Don't expose it to the internet without putting authentication in front of it (e.g. a reverse proxy with auth, Tailscale, or Cloudflare Access). Printer access codes and the Bambu token are stored in the SQLite database under `/data`.
+**Security:** set `ADMIN_PASSWORD` so others on your network can view but not change settings or watch the camera. The dashboard is still meant for your home network only. Don't expose it to the internet without putting authentication in front of it (e.g. a reverse proxy with auth, Tailscale, or Cloudflare Access). Printer access codes and the Bambu token are stored in the SQLite database under `/data`.
 
 ## Development
 

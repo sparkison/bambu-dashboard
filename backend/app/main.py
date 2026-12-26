@@ -3,7 +3,8 @@ import logging
 import math
 import time
 import uuid
-from contextlib import asynccontextmanager
+from contextlib import aclosing, asynccontextmanager
+from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
@@ -13,6 +14,7 @@ from pydantic import BaseModel, Field
 from . import config, costs, makerworld
 from .auth import COOKIE, MAX_AGE, Auth
 from .barcodes import BarcodeIndex, OnlineLookupError, gtin14
+from .camera import CameraError, Cameras
 from .cloud import CloudError
 from .colors import ColorNames, tray_code
 from .db import Database
@@ -24,6 +26,7 @@ log = logging.getLogger("bambu-dashboard")
 
 db = Database(config.DATA_DIR / "bambu-dashboard.db")
 printers = PrinterManager(db)
+cameras = Cameras()
 auth = Auth(db)
 colors = ColorNames(config.COLOR_NAMES_URL, config.DATA_DIR / "filament_colors.json")
 barcodes = BarcodeIndex(config.BARCODE_DB_URL, config.DATA_DIR / "barcodes.json", colors)
@@ -41,6 +44,7 @@ async def lifespan(app: FastAPI):
     color_task = asyncio.create_task(_refresh_colors())
     yield
     color_task.cancel()
+    cameras.stop()
     await cloud.stop()
     await printers.stop()
 
@@ -138,6 +142,48 @@ async def ws(websocket: WebSocket):
         pass
     finally:
         printers.subscribers.discard(send)
+
+
+def _same_origin(websocket: WebSocket) -> bool:
+    """Browsers let any website open a WebSocket to a LAN address; only our own pages may see the camera."""
+    origin = websocket.headers.get("origin")
+    hosts = (websocket.headers.get("host"), websocket.headers.get("x-forwarded-host"))
+    return origin is None or urlsplit(origin).netloc in hosts
+
+
+@app.websocket("/ws/camera/{serial}")
+async def camera_ws(websocket: WebSocket, serial: str):
+    """JPEG frames as binary messages; {"error": ...} and a close when there's no (more) video."""
+    if not _same_origin(websocket):
+        await websocket.close(1008)
+        return
+    await websocket.accept()
+    p = db.printer(serial)
+
+    async def stream():
+        try:
+            if not auth.authenticated(websocket):
+                raise CameraError("The camera is locked. Enter your password on the Settings page to see it.")
+            if not p or not p["host"] or not p["access_code"]:
+                raise CameraError("This printer has no IP address or access code yet.")
+            async with aclosing(cameras.watch(p["host"], p["access_code"])) as frames:
+                async for jpeg in frames:
+                    await websocket.send_bytes(jpeg)
+        except CameraError as e:
+            await websocket.send_json({"error": str(e)})
+        await websocket.close()
+
+    async def until_closed():
+        while (await websocket.receive())["type"] != "websocket.disconnect":
+            pass
+
+    tasks = [asyncio.create_task(stream()), asyncio.create_task(until_closed())]
+    try:
+        await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+    finally:
+        for t in tasks:
+            t.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
 
 
 # --- inventory -------------------------------------------------------------------------

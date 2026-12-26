@@ -112,6 +112,14 @@ def summarize_ams(p: dict) -> tuple[list[dict], list[dict]]:
     return units, external
 
 
+def camera_state(ipcam: dict) -> str | None:
+    """"on" / "off" for printers that can share their camera on the LAN, None for models that can't."""
+    url = ipcam.get("rtsp_url")
+    if url is None:
+        return None
+    return "on" if url.startswith("rtsp") else "off"
+
+
 def summarize(printer: dict, p: dict, connected: bool, last_update: float | None, now: float | None = None) -> dict:
     now = now or time.time()
     device = p.get("device") or {}
@@ -157,6 +165,7 @@ def summarize(printer: dict, p: dict, connected: bool, last_update: float | None
             "chamber": chamber,
         },
         "speed": SPEEDS.get(_int(p.get("spd_lvl")) or 0),
+        "camera": camera_state(p.get("ipcam") or {}),
         "wifi": p.get("wifi_signal"),
         "error": _int(p.get("print_error")) or None,
         "hms_count": len(p.get("hms") or []),
