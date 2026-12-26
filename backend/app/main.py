@@ -3,7 +3,7 @@ import time
 import uuid
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -12,7 +12,7 @@ import asyncio
 
 from . import config, costs, makerworld
 from .auth import COOKIE, MAX_AGE, Auth
-from .barcodes import BarcodeIndex
+from .barcodes import BarcodeIndex, OnlineLookupError, gtin14
 from .colors import ColorNames, tray_code
 from .cloud import CloudError
 from .db import Database
@@ -228,11 +228,47 @@ def filament_colors():
     return colors.catalog(types)
 
 
+ONLINE_MISS_SECONDS = 7 * 86400
+
+
+def _online_titles(gtin: str) -> list[str] | None:
+    """Titles from the online UPC lookup, cached (misses for a week). None: lookup unavailable."""
+    cache = db.get_setting("barcode_online", {}) or {}
+    hit = cache.get(gtin)
+    if hit and (hit["titles"] or time.time() - hit["at"] < ONLINE_MISS_SECONDS):
+        return hit["titles"]
+    try:
+        titles = BarcodeIndex.fetch_titles(config.BARCODE_LOOKUP_URL, gtin)
+    except OnlineLookupError as e:
+        log.warning("Online barcode lookup failed for %s: %s", gtin, e)
+        return None
+    cache[gtin] = {"titles": titles, "at": time.time()}
+    db.set_setting("barcode_online", cache)
+    return titles
+
+
 @app.get("/api/barcode")
-def lookup_barcode(code: str):
-    if not code.strip():
+def lookup_barcode(code: list[str] = Query(...)):
+    """Identify a spool from what's on its box. Several codes may be given (every barcode found in a
+    photo); the first one recognized wins."""
+    codes = list(dict.fromkeys(c.strip() for c in code if c.strip()))
+    if not codes:
         raise HTTPException(400, "Enter a barcode, filament code or SKU.")
-    return barcodes.resolve(code, db.get_setting("barcodes", {}) or {})
+    learned = db.get_setting("barcodes", {}) or {}
+    results = [barcodes.resolve(c, learned) for c in codes]
+    if hit := next((r for r in results if r["color"]), None):
+        return hit | {"learnable": False, "title": None}
+
+    # not known locally: ask the online database about the first retail barcode
+    gtin_code = next((c for c in codes if gtin14(c)), None)
+    out = next((r for r in results if r["query"] == gtin_code), results[0]) | {"learnable": True, "title": None}
+    if gtin_code and config.BARCODE_LOOKUP_URL:
+        titles = _online_titles(gtin14(gtin_code)) or []
+        for title in titles:
+            if entry := barcodes.match_title(title):
+                return out | {"source": "UPCitemdb", "color": entry, "title": title}
+        out["title"] = titles[0] if titles else None
+    return out
 
 
 # --- print history & costs -------------------------------------------------------------

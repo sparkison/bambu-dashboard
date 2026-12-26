@@ -11,7 +11,8 @@ const loadDecoder = () => import("@/lib/barcode")
 // fall back to taking a photo with the phone's camera app and decoding that.
 const canStream = () => window.isSecureContext && !!navigator.mediaDevices?.getUserMedia
 
-export function BarcodeScanButton({ onCode }: { onCode: (code: string) => void }) {
+/** Hands back every code found in the picture (a box label can carry several), most useful first. */
+export function BarcodeScanButton({ onCodes }: { onCodes: (codes: string[]) => void }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const [live, setLive] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -21,8 +22,8 @@ export function BarcodeScanButton({ onCode }: { onCode: (code: string) => void }
     setBusy(true)
     try {
       const { detectFile } = await loadDecoder()
-      const [code] = await detectFile(file)
-      if (code) onCode(code)
+      const codes = await detectFile(file)
+      if (codes.length) onCodes(codes)
       else toast.error("No barcode found. Try a closer, sharper photo, or type the code printed on the label.")
     } catch (e) {
       toast.error(`Couldn't read the photo: ${e instanceof Error ? e.message : e}`)
@@ -58,9 +59,9 @@ export function BarcodeScanButton({ onCode }: { onCode: (code: string) => void }
           </DialogHeader>
           {live && (
             <LiveScanner
-              onCode={(code) => {
+              onCodes={(codes) => {
                 setLive(false)
-                onCode(code)
+                onCodes(codes)
               }}
               onPhoto={() => {
                 setLive(false)
@@ -74,13 +75,13 @@ export function BarcodeScanButton({ onCode }: { onCode: (code: string) => void }
   )
 }
 
-function LiveScanner({ onCode, onPhoto }: { onCode: (code: string) => void; onPhoto: () => void }) {
+function LiveScanner({ onCodes, onPhoto }: { onCodes: (codes: string[]) => void; onPhoto: () => void }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [error, setError] = useState<string | null>(null)
-  const done = useRef(onCode)
+  const done = useRef(onCodes)
   useEffect(() => {
-    done.current = onCode
-  }, [onCode])
+    done.current = onCodes
+  }, [onCodes])
 
   useEffect(() => {
     let stream: MediaStream | null = null
@@ -99,10 +100,10 @@ function LiveScanner({ onCode, onPhoto }: { onCode: (code: string) => void; onPh
         await videoRef.current.play()
         const tick = async () => {
           if (stopped || !videoRef.current) return
-          const [code] = await detect(videoRef.current).catch(() => [] as string[])
-          if (code && !stopped) {
+          const codes = await detect(videoRef.current).catch(() => [] as string[])
+          if (codes.length && !stopped) {
             stopped = true
-            done.current(code)
+            done.current(codes)
             return
           }
           timer = window.setTimeout(tick, 250)

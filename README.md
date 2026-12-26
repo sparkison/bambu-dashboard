@@ -68,6 +68,7 @@ Printers announce themselves with UDP broadcasts, which a normal (bridged) Docke
 | `BAMBU_API_URL` | `https://api.bambulab.com` | Bambu cloud API (China region accounts: `https://api.bambulab.cn`) |
 | `COLOR_NAMES_URL` | Bambu Studio's `filaments_color_codes.json` on GitHub | Source of filament color names ("Jade White"). Downloaded at startup, cached in `/data`, refreshed weekly. Set to empty to turn off. |
 | `BARCODE_DB_URL` | Open Filament Database's Bambu Lab file | Used to identify box barcodes. Downloaded at startup, cached in `/data`, refreshed weekly. Set to empty to turn off; typed filament codes, SKUs and remembered barcodes still work. |
+| `BARCODE_LOOKUP_URL` | UPCitemdb's free lookup | Asked about a barcode the database doesn't know; its product title is matched to a Bambu color, which you confirm. Only the barcode number is sent, results are cached, and the free tier allows about 100 lookups a day. Must return UPCitemdb-style JSON, with `{code}` standing for the barcode. Set to empty to turn off. |
 | `LOG_LEVEL` | `INFO` | |
 
 ## How it works
@@ -78,7 +79,7 @@ Printers announce themselves with UDP broadcasts, which a normal (bridged) Docke
 | Printer IP addresses | LAN discovery broadcasts (UDP 2021) |
 | Spool inventory, print history, printer list | Bambu cloud API (`api.bambulab.com`) |
 | Color names | Bambu Studio's color table (GitHub), matched by color code or hex value |
-| Box barcodes | [Open Filament Database](https://openfilamentdatabase.org/) (MIT), which maps retail barcodes to Bambu's 5-digit filament codes. Barcodes it doesn't know are remembered once you pick the color. |
+| Box barcodes | [Open Filament Database](https://openfilamentdatabase.org/) (MIT), which maps retail barcodes to Bambu's 5-digit filament codes. Barcodes it doesn't know are looked up on [UPCitemdb](https://www.upcitemdb.com/), and otherwise remembered once you pick the color. Bambu doesn't publish its barcodes, so neither source is complete. |
 
 The Bambu cloud API is **unofficial**. It's the API Bambu Studio and Handy use, documented by the community ([OpenBambuAPI](https://github.com/Doridian/OpenBambuAPI)). Bambu can change it without notice. If it breaks, live status keeps working, because that comes straight from the printer. Without an account, loaded RFID spools are still tracked locally from the AMS.
 

@@ -163,3 +163,62 @@ def test_barcode_resolve(tmp_path):
     assert tray_code(colors.entries["33102"]) == "G00-B00"
     cat = colors.catalog({"GFA00": "PLA"})
     assert [p["type"] for p in cat] == ["PETG", "PLA"]
+
+
+def test_barcode_online_lookup(tmp_path, monkeypatch):
+    from app.barcodes import BarcodeIndex
+    from app.colors import ColorNames
+
+    colors = ColorNames("", tmp_path / "colors.json")
+    colors.load([
+        {"fila_color_code": "10101", "fila_id": "GFA00", "fila_type": "PLA Basic", "color_code": "K0",
+         "fila_color": ["#000000FF"], "fila_color_name": {"en": "Black"}},
+        {"fila_color_code": "13702", "fila_id": "GFA06", "fila_type": "PLA Silk+", "color_code": "P00",
+         "fila_color": ["#8671CBFF"], "fila_color_name": {"en": "Purple"}},
+        {"fila_color_code": "40101", "fila_id": "GFB00", "fila_type": "ABS", "color_code": "K0",
+         "fila_color": ["#000000FF"], "fila_color_name": {"en": "Black"}},
+    ])
+    index = BarcodeIndex("", tmp_path / "barcodes.json", colors)
+    assert index.match_title("Bambu Lab PLA Silk+ Filament 1.75mm 1kg - Purple (13702) - Spool")["code"] == "13702"
+    assert index.match_title("Bambu Lab - 1.75mm ABS Filament - Black")["code"] == "40101"
+    assert index.match_title("Bambu Lab PLA Basic, Black")["code"] == "10101"
+    assert index.match_title("Bambu Lab PLA Filament - Black") is None  # which PLA? don't guess
+    assert index.match_title("Some printer nozzle") is None
+
+
+def test_barcode_endpoint_multi_and_online(tmp_path, monkeypatch):
+    import importlib
+
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("COLOR_NAMES_URL", "")
+    monkeypatch.setenv("BARCODE_DB_URL", "")
+    import app.config, app.main
+    importlib.reload(app.config)
+    main = importlib.reload(app.main)
+    from fastapi.testclient import TestClient
+
+    main.colors.load([
+        {"fila_color_code": "13702", "fila_id": "GFA06", "fila_type": "PLA Silk+", "color_code": "P00",
+         "fila_color": ["#8671CBFF"], "fila_color_name": {"en": "Purple"}},
+    ])
+    calls = []
+
+    def fake_fetch(url, gtin):
+        calls.append(gtin)
+        return ["Bambu Lab PLA Silk+ Filament - Purple (13702)"] if gtin.endswith("850076167165") else []
+
+    monkeypatch.setattr(main.BarcodeIndex, "fetch_titles", staticmethod(fake_fetch))
+    c = TestClient(main.app)
+
+    # a lot number and the retail barcode from one photo: the retail barcode is looked up online
+    r = c.get("/api/barcode", params=[("code", "LOT-2025-11"), ("code", "0850076167165")]).json()
+    assert r["source"] == "UPCitemdb" and r["color"]["code"] == "13702" and r["learnable"]
+    c.get("/api/barcode", params={"code": "0850076167165"})
+    assert len(calls) == 1  # cached
+
+    # an SKU found alongside wins without going online
+    r = c.get("/api/barcode", params=[("code", "0850076160000"), ("code", "A06-P00-1.75-1000-SPL-US")]).json()
+    assert r["source"] == "SKU" and not r["learnable"] and len(calls) == 1
+
+    r = c.get("/api/barcode", params={"code": "0850076160000"}).json()
+    assert r["color"] is None and r["learnable"] and r["query"] == "0850076160000"

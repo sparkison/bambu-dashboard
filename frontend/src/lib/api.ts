@@ -224,10 +224,14 @@ export type ColorProduct = { filament_id: string; name: string; type: string; co
 
 export type BarcodeResult = {
   query: string
-  source: "filament code" | "SKU" | "remembered" | "barcode" | null
+  source: "filament code" | "SKU" | "remembered" | "barcode" | "UPCitemdb" | null
   color: ColorEntry | null
   refill: boolean | null
   weight: number | null
+  /** the color picked when adding is remembered for this code (unknown, or only guessed online) */
+  learnable: boolean
+  /** product title from the online lookup, when it was consulted and listed the code */
+  title: string | null
 }
 
 export type CatalogItem = {
@@ -285,7 +289,8 @@ export const api = {
   deleteSpool: (key: string) => request(`/api/spools/${encodeURIComponent(key)}`, { method: "DELETE" }),
   catalog: () => request<CatalogItem[]>("/api/catalog"),
   filamentColors: () => request<ColorProduct[]>("/api/filament-colors"),
-  barcode: (code: string) => request<BarcodeResult>(`/api/barcode?code=${encodeURIComponent(code)}`),
+  barcode: (codes: string[]) =>
+    request<BarcodeResult>(`/api/barcode?${codes.map((c) => `code=${encodeURIComponent(c)}`).join("&")}`),
 
   tasks: () => request<Task[]>("/api/tasks?limit=2000"),
   costs: () => request<CostsResponse>("/api/costs"),
