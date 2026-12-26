@@ -12,7 +12,8 @@ import asyncio
 
 from . import config, costs, makerworld
 from .auth import COOKIE, MAX_AGE, Auth
-from .colors import ColorNames
+from .barcodes import BarcodeIndex
+from .colors import ColorNames, tray_code
 from .cloud import CloudError
 from .db import Database
 from .printers import PrinterManager
@@ -25,6 +26,7 @@ db = Database(config.DATA_DIR / "bambu-dashboard.db")
 printers = PrinterManager(db)
 auth = Auth(db)
 colors = ColorNames(config.COLOR_NAMES_URL, config.DATA_DIR / "filament_colors.json")
+barcodes = BarcodeIndex(config.BARCODE_DB_URL, config.DATA_DIR / "barcodes.json", colors)
 printers.color_name = colors.lookup
 ADMIN = [Depends(auth.require)]
 cloud: CloudSync
@@ -45,7 +47,9 @@ async def lifespan(app: FastAPI):
 
 async def _refresh_colors():
     while True:
-        await asyncio.to_thread(colors.refresh)  # no-op while the cached copy is fresh
+        # no-ops while the cached copies are fresh
+        await asyncio.to_thread(colors.refresh)
+        await asyncio.to_thread(barcodes.refresh)
         await asyncio.sleep(6 * 3600)
 
 
@@ -163,6 +167,9 @@ class SpoolIn(BaseModel):
     name: str
     type: str
     color: str = "#FFFFFFFF"
+    colors: list[str] | None = None  # multi-color filaments; color is the first
+    barcode: str | None = None  # remembered for this color when it wasn't recognized
+    color_code: str | None = None  # Bambu's 5-digit filament code, when picked from the color list
     vendor: str | None = "Bambu Lab"
     filament_id: str | None = None
     tray_id_name: str | None = None
@@ -175,11 +182,23 @@ class SpoolIn(BaseModel):
 
 @app.post("/api/spools", dependencies=ADMIN)
 def add_spools(body: SpoolIn):
-    color = body.color if len(body.color) == 9 else body.color + "FF"
+    def norm(c: str) -> str:
+        c = c.upper()
+        return c if len(c) == 9 else c + "FF"
+
+    colors_ = [norm(c) for c in body.colors or []] or [norm(body.color)]
+    color = colors_[0]
+    entry = colors.entries.get(body.color_code or "")
+    if entry and not body.tray_id_name:
+        body.tray_id_name = tray_code(entry)
+    if body.barcode and entry and barcodes.resolve(body.barcode)["color"] is None:
+        learned = db.get_setting("barcodes", {}) or {}
+        learned[barcodes.learn_key(body.barcode)] = entry["code"]
+        db.set_setting("barcodes", learned)
     rows = [{
         "key": f"manual:{uuid.uuid4().hex}", "source": "manual", "rfid": None,
         "filament_id": body.filament_id, "tray_id_name": body.tray_id_name, "vendor": body.vendor,
-        "type": body.type, "name": body.name, "color": color, "colors": [color],
+        "type": body.type, "name": body.name, "color": color, "colors": colors_,
         "net_weight": body.net_weight if body.net_weight is not None else body.total_weight,
         "total_weight": body.total_weight, "in_printer": 0, "printer_serial": None, "ams_id": None,
         "slot_id": None, "depleted": 0, "sealed": int(body.sealed), "note": body.note,
@@ -200,6 +219,20 @@ def delete_spool(key: str):
 @app.get("/api/catalog")
 def catalog():
     return db.get_setting("filament_catalog", [])
+
+
+@app.get("/api/filament-colors")
+def filament_colors():
+    """Bambu colors grouped by product, for picking a color by name."""
+    types = {c["filamentId"]: c["filamentType"] for c in db.get_setting("filament_catalog", []) or []}
+    return colors.catalog(types)
+
+
+@app.get("/api/barcode")
+def lookup_barcode(code: str):
+    if not code.strip():
+        raise HTTPException(400, "Enter a barcode, filament code or SKU.")
+    return barcodes.resolve(code, db.get_setting("barcodes", {}) or {})
 
 
 # --- print history & costs -------------------------------------------------------------

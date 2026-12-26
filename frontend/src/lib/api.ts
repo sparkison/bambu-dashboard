@@ -210,6 +210,26 @@ export type MwModel = {
 
 export type AuthStatus = { required: boolean; authenticated: boolean }
 
+/** One Bambu color, keyed by its 5-digit filament code ("10101"). */
+export type ColorEntry = {
+  code: string
+  filament_id: string
+  product: string
+  color_code: string | null
+  name: string
+  colors: string[]
+}
+
+export type ColorProduct = { filament_id: string; name: string; type: string; colors: ColorEntry[] }
+
+export type BarcodeResult = {
+  query: string
+  source: "filament code" | "SKU" | "remembered" | "barcode" | null
+  color: ColorEntry | null
+  refill: boolean | null
+  weight: number | null
+}
+
 export type CatalogItem = {
   filamentVendor: string
   filamentType: string
@@ -251,7 +271,11 @@ export const api = {
     name: string
     type: string
     color: string
+    colors?: string[]
     filament_id?: string | null
+    tray_id_name?: string | null
+    color_code?: string | null
+    barcode?: string | null
     total_weight: number
     net_weight?: number | null
     sealed: boolean
@@ -260,6 +284,8 @@ export const api = {
   }) => request("/api/spools", { method: "POST", body: json(s) }),
   deleteSpool: (key: string) => request(`/api/spools/${encodeURIComponent(key)}`, { method: "DELETE" }),
   catalog: () => request<CatalogItem[]>("/api/catalog"),
+  filamentColors: () => request<ColorProduct[]>("/api/filament-colors"),
+  barcode: (code: string) => request<BarcodeResult>(`/api/barcode?code=${encodeURIComponent(code)}`),
 
   tasks: () => request<Task[]>("/api/tasks?limit=2000"),
   costs: () => request<CostsResponse>("/api/costs"),

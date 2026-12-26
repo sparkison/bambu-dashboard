@@ -13,3 +13,5 @@ COLOR_NAMES_URL = os.environ.get(
     "COLOR_NAMES_URL",
     "https://raw.githubusercontent.com/bambulab/BambuStudio/master/resources/profiles/BBL/filament/filaments_color_codes.json",
 )
+# Open Filament Database (Bambu Lab brand file), used to identify box barcodes; "" turns it off.
+BARCODE_DB_URL = os.environ.get("BARCODE_DB_URL", "https://api.openfilamentdatabase.org/json/brands/bambu_lab.json")

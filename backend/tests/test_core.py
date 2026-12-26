@@ -129,3 +129,37 @@ def test_color_names(tmp_path):
     assert names.lookup("GFA00", "A00-Z9", ["#FF9016FF"]) == "Pumpkin Orange"  # unknown code, hex match
     assert names.lookup("GFG00", "G00-R00", None) is None  # no English name
     assert names.lookup(None, None, ["#FFFFFFFF"]) is None
+
+
+def test_barcode_resolve(tmp_path):
+    from app.barcodes import BarcodeIndex
+    from app.colors import ColorNames, tray_code
+
+    colors = ColorNames("", tmp_path / "colors.json")
+    colors.load([
+        {"fila_color_code": "10101", "fila_id": "GFA00", "fila_type": "PLA Basic", "color_code": "K0",
+         "fila_color": ["#000000FF"], "fila_color_name": {"en": "Black"}},
+        {"fila_color_code": "33102", "fila_id": "GFG00", "fila_type": "PETG Basic", "color_code": "B00",
+         "fila_color": ["#0047BBFF"], "fila_color_name": {"en": "Blue"}},
+    ])
+    index = BarcodeIndex("", tmp_path / "barcodes.json", colors)
+    index.load({"sizes": [
+        {"article_number": "10101", "gtin": "6975337031178", "spool_refill": True, "filament_weight": 1000},
+        {"article_number": "10101", "barcode_identifier": "921059215768", "filament_weight": 1000},
+        {"article_number": "99999", "gtin": "0850076167417"},  # not a known Bambu color
+    ]})
+
+    assert index.resolve("10101")["source"] == "filament code"
+    sku = index.resolve("A00-K00-1.75-1000-SPLFREE-US2")
+    assert sku["source"] == "SKU" and sku["color"]["name"] == "Black"
+    ean = index.resolve("6975337031178")
+    assert ean["source"] == "barcode" and ean["refill"] is True and ean["color"]["code"] == "10101"
+    assert index.resolve("00006975337031178")["color"] is None  # 17 digits is not a GTIN
+    assert index.resolve("921059215768")["color"]["code"] == "10101"  # Bambu Code 128 label
+    assert index.resolve("850076167417")["color"] is None  # known barcode, unknown color
+    learned = {index.learn_key("850076167417"): "33102"}
+    assert index.resolve("0850076167417", learned)["source"] == "remembered"  # UPC-A and EAN-13 forms match
+    assert index.resolve("hello")["color"] is None
+    assert tray_code(colors.entries["33102"]) == "G00-B00"
+    cat = colors.catalog({"GFA00": "PLA"})
+    assert [p["type"] for p in cat] == ["PETG", "PLA"]

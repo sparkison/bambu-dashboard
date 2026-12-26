@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { AlertTriangle, Package, PackageOpen, Plus, Search, Trash2, Weight } from "lucide-react"
+import { AlertTriangle, Package, PackageOpen, PackagePlus, Plus, Search, Trash2, Weight } from "lucide-react"
 import { useMemo, useState } from "react"
 import { toast } from "sonner"
 
@@ -72,7 +72,7 @@ export function InventoryView() {
   const groups = useMemo(() => {
     const map = new Map<string, Group>()
     for (const s of filtered) {
-      const key = `${s.name}|${s.tray_id_name ?? s.colors.join(",")}`
+      const key = `${s.name}|${s.color_name ?? s.tray_id_name ?? s.colors.join(",")}`
       const g = map.get(key) ?? {
         key,
         name: s.name ?? s.type ?? "Unknown",
@@ -218,6 +218,27 @@ function GroupCard({
     },
     onError: (e) => toast.error(e.message),
   })
+  const addOne = useMutation({
+    mutationFn: () => {
+      const s = g.spools[0]
+      return api.addSpools({
+        name: g.name,
+        type: g.type,
+        color: g.colors[0] || "#FFFFFFFF",
+        colors: g.colors.filter(Boolean),
+        filament_id: s?.filament_id,
+        tray_id_name: g.code,
+        total_weight: s?.total_weight ?? 1000,
+        sealed: true,
+        quantity: 1,
+      })
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["spools"] })
+      toast.success(`Added a sealed spool of ${[g.colorName, g.name].filter(Boolean).join(" ")}`)
+    },
+    onError: (e) => toast.error(e.message),
+  })
   const count = g.spools.filter((s) => !s.depleted).length
 
   return (
@@ -234,8 +255,25 @@ function GroupCard({
           </div>
           <div className="text-right">
             <div className="font-semibold tabular-nums">{formatGrams(g.grams)}</div>
-            <div className="text-xs text-muted-foreground">
+            <div className="flex items-center justify-end gap-1 text-xs text-muted-foreground">
               {count} spool{count === 1 ? "" : "s"}
+              {editable && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      className="-mr-1 text-muted-foreground"
+                      disabled={addOne.isPending}
+                      onClick={() => addOne.mutate()}
+                      aria-label="Add a sealed spool of this filament"
+                    >
+                      <PackagePlus />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Add a sealed spool</TooltipContent>
+                </Tooltip>
+              )}
             </div>
           </div>
         </div>

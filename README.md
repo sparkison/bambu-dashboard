@@ -4,7 +4,8 @@ A self-hosted dashboard for Bambu Lab 3D printers. Runs as a single Docker conta
 
 - **Live printer status:** printing / free, progress, time left, finish time, layers, temperatures. Status comes straight from each printer over your local network, and you can add as many printers as you have.
 - **AMS at a glance:** what's loaded in every slot, with color, material, grams left, and AMS humidity and temperature.
-- **Filament inventory:** every spool you've ever loaded, synced from your Bambu account, grouped by product and color, with a "running low" list. Sealed spools that haven't been loaded yet can be added by hand.
+- **Filament inventory:** every spool you've ever loaded, synced from your Bambu account, grouped by product and color, with a "running low" list.
+- **Adding sealed spools:** scan the barcode on the box with your phone camera (or type the 5-digit filament code or the SKU from the label) and the product and color are filled in. Or pick the product and a named color from Bambu's color list. Each inventory card also has a one-tap "add a sealed spool" button for restocking a color you already have. (Browsers only allow a live camera view over HTTPS; on plain `http://` the Scan button takes a photo instead, which works just as well.)
 - **Print history & costs:** every print with filament used, run time, and a cost estimate based on your electricity rate, machine depreciation, wear parts and filament prices. Failed prints are charged for the part that actually printed.
 - **Cost calculator:** paste a MakerWorld model link to pull in each plate's print time and filament use, or enter times and grams by hand, and get a cost as you type.
 
@@ -46,6 +47,7 @@ Printers announce themselves with UDP broadcasts, which a normal (bridged) Docke
 | `DISCOVERY` | `true` | Listen for printer broadcasts on UDP 2021 |
 | `BAMBU_API_URL` | `https://api.bambulab.com` | Bambu cloud API (China region accounts: `https://api.bambulab.cn`) |
 | `COLOR_NAMES_URL` | Bambu Studio's `filaments_color_codes.json` on GitHub | Source of filament color names ("Jade White"). Downloaded at startup, cached in `/data`, refreshed weekly. Set to empty to turn off. |
+| `BARCODE_DB_URL` | Open Filament Database's Bambu Lab file | Used to identify box barcodes. Downloaded at startup, cached in `/data`, refreshed weekly. Set to empty to turn off; typed filament codes, SKUs and remembered barcodes still work. |
 | `LOG_LEVEL` | `INFO` | |
 
 ## How it works
@@ -56,6 +58,7 @@ Printers announce themselves with UDP broadcasts, which a normal (bridged) Docke
 | Printer IP addresses | LAN discovery broadcasts (UDP 2021) |
 | Spool inventory, print history, printer list | Bambu cloud API (`api.bambulab.com`) |
 | Color names | Bambu Studio's color table (GitHub), matched by color code or hex value |
+| Box barcodes | [Open Filament Database](https://openfilamentdatabase.org/) (MIT), which maps retail barcodes to Bambu's 5-digit filament codes. Barcodes it doesn't know are remembered once you pick the color. |
 
 The Bambu cloud API is **unofficial**. It's the API Bambu Studio and Handy use, documented by the community ([OpenBambuAPI](https://github.com/Doridian/OpenBambuAPI)). Bambu can change it without notice. If it breaks, live status keeps working, because that comes straight from the printer. Without an account, loaded RFID spools are still tracked locally from the AMS.
 
