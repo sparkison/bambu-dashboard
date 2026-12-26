@@ -15,6 +15,7 @@ import {
 } from "lucide-react"
 
 import { FilamentVase } from "@/components/filament-vase"
+import { PrintThumbnail } from "@/components/print-thumbnail"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardAction } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
@@ -140,9 +141,7 @@ function JobSection({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
-        {task?.cover && (
-          <img src={task.cover} alt="" className="size-16 shrink-0 rounded-lg bg-muted object-cover" />
-        )}
+        {task?.cover && <PrintThumbnail src={task.cover} className="size-16 rounded-lg" />}
         <div className="min-w-0 flex-1">
           <div className="text-xs text-muted-foreground">{active ? "Now printing" : "Last job"}</div>
           <div className="truncate font-medium" title={p.job.name ?? undefined}>

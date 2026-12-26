@@ -12,6 +12,7 @@ import { memo, useMemo, useState } from "react"
 import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from "recharts"
 
 import { FilamentSwatch } from "@/components/filament-swatch"
+import { PrintThumbnail } from "@/components/print-thumbnail"
 import { PrinterCard } from "@/components/printer-card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -392,11 +393,7 @@ function RecentPrints({ tasks, currency, onMore }: { tasks: Task[]; currency: st
         {tasks.length === 0 && <p className="text-sm text-muted-foreground">No prints yet.</p>}
         {tasks.slice(0, 5).map((t) => (
           <div key={t.id} className="flex items-center gap-3 border-b py-2.5 first:pt-0 last:border-0 last:pb-0">
-            {t.cover ? (
-              <img src={t.cover} alt="" loading="lazy" className="size-10 shrink-0 rounded-md bg-muted object-cover" />
-            ) : (
-              <div className="size-10 shrink-0 rounded-md bg-muted" />
-            )}
+            <PrintThumbnail src={t.cover} className="size-10" />
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-medium">{t.title ?? "Untitled"}</div>
               <div className="text-xs text-muted-foreground tabular-nums">

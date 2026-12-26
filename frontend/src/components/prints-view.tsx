@@ -2,6 +2,7 @@ import { Calculator, ChevronLeft, ChevronRight, CircleDollarSign, Clock, History
 import { useMemo, useState } from "react"
 
 import { FilamentSwatch } from "@/components/filament-swatch"
+import { PrintThumbnail } from "@/components/print-thumbnail"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -203,11 +204,7 @@ export function PrintsView() {
                 className="flex items-center gap-3 border-b p-3 last:border-0 data-[state=selected]:bg-muted/50"
               >
                 <Checkbox checked={selected.has(t.id)} onCheckedChange={(v) => toggle(t.id, v === true)} />
-                {t.cover ? (
-                  <img src={t.cover} alt="" loading="lazy" className="size-12 shrink-0 rounded-md bg-muted object-cover" />
-                ) : (
-                  <div className="size-12 shrink-0 rounded-md bg-muted" />
-                )}
+                <PrintThumbnail src={t.cover} />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium">{t.title ?? "Untitled"}</div>
                   <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -260,11 +257,7 @@ export function PrintsView() {
                       />
                     </TableCell>
                     <TableCell>
-                      {t.cover ? (
-                        <img src={t.cover} alt="" loading="lazy" className="size-12 rounded-md bg-muted object-cover" />
-                      ) : (
-                        <div className="size-12 rounded-md bg-muted" />
-                      )}
+                      <PrintThumbnail src={t.cover} />
                     </TableCell>
                     <TableCell className="max-w-64">
                       <div className="truncate font-medium" title={t.title ?? undefined}>
