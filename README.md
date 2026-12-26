@@ -9,6 +9,26 @@ A self-hosted dashboard for Bambu Lab 3D printers. Runs as a single Docker conta
 - **Print history & costs:** every print with filament used, run time, and a cost estimate based on your electricity rate, machine depreciation, wear parts and filament prices. Failed prints are charged for the part that actually printed.
 - **Cost calculator:** paste a MakerWorld model link to pull in each plate's print time and filament use, or enter times and grams by hand, and get a cost as you type.
 
+## Screenshots
+
+![Dashboard: printer status, AMS slots, stats and charts](docs/screenshots/dashboard.webp)
+
+| Inventory | Print history |
+| --- | --- |
+| ![Filament inventory grouped by product and color](docs/screenshots/inventory.webp) | ![Print history with filament used and cost per print](docs/screenshots/prints.webp) |
+
+| Cost calculator | Settings |
+| --- | --- |
+| ![Cost calculator with plates imported from MakerWorld](docs/screenshots/calculator.webp) | ![Settings: Bambu account, printers and cost inputs](docs/screenshots/settings.webp) |
+
+On a phone, the tabs move to a bottom bar:
+
+<p>
+  <img src="docs/screenshots/mobile-dashboard.webp" alt="Dashboard on a phone" width="260">
+  &nbsp;
+  <img src="docs/screenshots/mobile-inventory.webp" alt="Inventory on a phone" width="260">
+</p>
+
 ## Quick start (Docker Compose)
 
 ```yaml
