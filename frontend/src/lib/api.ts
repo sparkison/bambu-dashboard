@@ -311,5 +311,7 @@ export const api = {
   cloudVerify: (code: string) =>
     request<{ status: "ok" | "verify_code" | "tfa" }>("/api/cloud/verify", { method: "POST", body: json({ code }) }),
   cloudLogout: () => request("/api/cloud/logout", { method: "POST" }),
+  refresh: () =>
+    request<{ refreshed: boolean; retry_in: number; error: string | null }>("/api/refresh", { method: "POST" }),
   cloudSync: () => request<CloudStatus>("/api/cloud/sync", { method: "POST" }),
 }

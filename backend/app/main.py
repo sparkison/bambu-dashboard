@@ -1,4 +1,6 @@
+import asyncio
 import logging
+import math
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -8,13 +10,11 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-import asyncio
-
 from . import config, costs, makerworld
 from .auth import COOKIE, MAX_AGE, Auth
 from .barcodes import BarcodeIndex, OnlineLookupError, gtin14
-from .colors import ColorNames, tray_code
 from .cloud import CloudError
+from .colors import ColorNames, tray_code
 from .db import Database
 from .printers import PrinterManager
 from .sync import CloudSync, model_name
@@ -316,10 +316,10 @@ async def makerworld_model(url: str):
     try:
         return await asyncio.to_thread(makerworld.fetch, url)
     except makerworld.MakerWorldError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, str(e)) from e
     except Exception as e:  # network trouble
         log.warning("MakerWorld fetch failed: %s", e)
-        raise HTTPException(502, "Couldn't reach MakerWorld. Try again in a moment.")
+        raise HTTPException(502, "Couldn't reach MakerWorld. Try again in a moment.") from e
 
 
 # --- Bambu cloud account ---------------------------------------------------------------
@@ -342,7 +342,7 @@ async def cloud_login(body: LoginIn):
     try:
         return await cloud.login(body.email.strip(), body.password)
     except CloudError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, str(e)) from e
 
 
 @app.post("/api/cloud/verify", dependencies=ADMIN)
@@ -350,7 +350,7 @@ async def cloud_verify(body: CodeIn):
     try:
         return await cloud.verify(body.code.strip())
     except CloudError as e:
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, str(e)) from e
 
 
 @app.post("/api/cloud/logout", dependencies=ADMIN)
@@ -365,6 +365,28 @@ async def cloud_sync():
         raise HTTPException(400, "Not connected to a Bambu account")
     await cloud.sync()
     return cloud.status()
+
+
+REFRESH_COOLDOWN = 30  # seconds, shared by everyone viewing the dashboard
+_last_refresh = -math.inf
+
+
+@app.post("/api/refresh")
+async def refresh():
+    """Ask the printers and the Bambu account for fresh data now. It changes no settings, so it isn't behind
+    the admin lock; the cooldown keeps impatient clicking away from both."""
+    global _last_refresh
+    wait = REFRESH_COOLDOWN - (time.monotonic() - _last_refresh)
+    if wait > 0:
+        return {"refreshed": False, "retry_in": math.ceil(wait), "error": None}
+    _last_refresh = time.monotonic()
+    for conn in printers.connections.values():
+        conn.pushall()
+    error = None
+    if cloud.status()["connected"]:
+        await cloud.sync()
+        error = cloud.status()["last_error"]
+    return {"refreshed": True, "retry_in": REFRESH_COOLDOWN, "error": error}
 
 
 # --- admin lock ------------------------------------------------------------------------

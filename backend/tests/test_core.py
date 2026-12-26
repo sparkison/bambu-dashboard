@@ -179,7 +179,8 @@ def test_color_names(tmp_path):
     names = ColorNames("", tmp_path / "colors.json")
     names.load([
         {"fila_id": "GFA00", "color_code": "W1", "fila_color": ["#FFFFFFFF"], "fila_color_name": {"en": "Jade White"}},
-        {"fila_id": "GFA00", "color_code": "A1", "fila_color": ["#FF9016FF"], "fila_color_name": {"en": "Pumpkin Orange"}},
+        {"fila_id": "GFA00", "color_code": "A1", "fila_color": ["#FF9016FF"],
+         "fila_color_name": {"en": "Pumpkin Orange"}},
         {"fila_id": "GFA05", "color_code": "M4", "fila_color": ["#7F3696FF", "#006EC9FF"],
          "fila_color_name": {"en": "Aurora Purple"}},
         {"fila_id": "GFG00", "color_code": "R00", "fila_color": ["#D6001CFF"], "fila_color_name": {"de": "Rot"}},
@@ -255,7 +256,8 @@ def test_barcode_endpoint_multi_and_online(tmp_path, monkeypatch):
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
     monkeypatch.setenv("COLOR_NAMES_URL", "")
     monkeypatch.setenv("BARCODE_DB_URL", "")
-    import app.config, app.main
+    import app.config
+    import app.main
     importlib.reload(app.config)
     main = importlib.reload(app.main)
     from fastapi.testclient import TestClient

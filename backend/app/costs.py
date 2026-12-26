@@ -53,10 +53,7 @@ def task_cost(task: dict, c: dict, names: dict[str, str], now: float) -> dict:
     start, end, est = task.get("start_time"), task.get("end_time"), task.get("est_seconds") or 0
     have_times = start is not None and end is not None
     running = have_times and end - start < 90 and now - start < est + 3600
-    if running or not have_times:
-        seconds = est
-    else:
-        seconds = end - start
+    seconds = est if running or not have_times else end - start
 
     # Bambu records the full sliced weight even for failed prints: scale by how far it got.
     fraction = 1.0

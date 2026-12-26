@@ -58,7 +58,7 @@ export function PrinterCard({
   // Wide: the external spool sits beside the AMS slots (one row) instead of on a row of its own.
   const sideBySide = wide && p.ams.length > 0 && p.external.length > 0
   const spools = (
-    <div className={cn("flex flex-col gap-4", sideBySide && "lg:grid lg:grid-cols-[minmax(0,4fr)_minmax(0,1fr)] lg:gap-2")}>
+    <div className={cn("flex flex-col gap-4", sideBySide && "lg:grid lg:grid-cols-[minmax(0,4fr)_minmax(0,1fr)] lg:content-start lg:gap-2")}>
       {p.ams.length > 0 && (
         <div className="flex flex-col gap-4">
           {p.ams.map((unit) => (
@@ -73,7 +73,7 @@ export function PrinterCard({
           >
             {sideBySide ? "External" : "External spool"}
           </div>
-          <div className={cn("grid grid-cols-2 gap-2 sm:grid-cols-4", sideBySide && "lg:flex-1 lg:grid-cols-1")}>
+          <div className={cn("grid grid-cols-2 gap-2 sm:grid-cols-4", sideBySide && "lg:grid-cols-1", sideBySide && p.ams.length === 1 && "lg:flex-1")}>
             {p.external.map((t, i) => (
               <SlotTile key={i} tray={t} label="Ext" />
             ))}

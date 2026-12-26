@@ -17,6 +17,7 @@ import { CalculatorView } from "@/components/calculator-view"
 import { DashboardView } from "@/components/dashboard-view"
 import { InventoryView } from "@/components/inventory-view"
 import { PrintsView } from "@/components/prints-view"
+import { RefreshButton } from "@/components/refresh-button"
 import { SettingsView } from "@/components/settings-view"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -108,6 +109,7 @@ export default function App() {
                 {live ? "Receiving live updates" : "Reconnecting to the dashboard server…"}
               </TooltipContent>
             </Tooltip>
+            <RefreshButton />
             <Button
               variant="ghost"
               size="icon"

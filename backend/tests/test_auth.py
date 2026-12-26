@@ -24,9 +24,8 @@ def test_admin_guard(tmp_path, monkeypatch):
     from app import config
 
     monkeypatch.setattr(config, "DATA_DIR", tmp_path)
-    from fastapi.testclient import TestClient
-
     from app import main
+    from fastapi.testclient import TestClient
 
     monkeypatch.setattr(main.auth, "password", "hunter2")
     c = TestClient(main.app)  # no lifespan: no printer connections or cloud sync

@@ -1,5 +1,6 @@
 """Bambu cloud account: login state, periodic sync of printers, spools and print history."""
 import asyncio
+import contextlib
 import logging
 import time
 from datetime import datetime
@@ -10,6 +11,8 @@ from .db import Database
 from .printers import PrinterManager
 
 log = logging.getLogger(__name__)
+
+CATALOG_INTERVAL = 86400  # seconds; Bambu's product list rarely changes
 
 # Bambu's internal model codes -> marketing names (cloud also reports the name directly).
 MODEL_NAMES = {
@@ -209,10 +212,8 @@ class CloudSync:
         while True:
             if self.status()["connected"]:
                 await self.sync()
-            try:
+            with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(self._wake.wait(), timeout=self.interval)
-            except TimeoutError:
-                pass
             self._wake.clear()
 
     async def sync(self) -> None:
@@ -296,11 +297,11 @@ class CloudSync:
             self.db.execute(
                 f"DELETE FROM spools WHERE source = 'local' AND rfid IN ({','.join('?' * len(rfids))})", rfids
             )
-        try:
-            config = await asyncio.to_thread(client.filament_config)
-            self.db.set_setting("filament_catalog", config.get("filamentSettings") or [])
-        except CloudError:
-            pass
+        if time.time() - self.db.get_setting("filament_catalog_at", 0) > CATALOG_INTERVAL:
+            with contextlib.suppress(CloudError):
+                config = await asyncio.to_thread(client.filament_config)
+                self.db.set_setting("filament_catalog", config.get("filamentSettings") or [])
+                self.db.set_setting("filament_catalog_at", int(time.time()))
 
     async def _sync_tasks(self, client: BambuCloud) -> None:
         known = self.db.task_ids()

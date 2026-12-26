@@ -81,6 +81,14 @@ Printers announce themselves with UDP broadcasts, which a normal (bridged) Docke
 | Color names | Bambu Studio's color table (GitHub), matched by color code or hex value |
 | Box barcodes | [Open Filament Database](https://openfilamentdatabase.org/) (MIT), which maps retail barcodes to Bambu's 5-digit filament codes. Barcodes it doesn't know are looked up on [UPCitemdb](https://www.upcitemdb.com/), and otherwise remembered once you pick the color. Bambu doesn't publish its barcodes, so neither source is complete. |
 
+### How often it checks
+
+- **Printers:** nothing is polled. The dashboard keeps one connection open to each printer, which sends changes as they happen. It asks for a full status when it connects and every 10 minutes after that.
+- **Bambu account:** every 5 minutes (`CLOUD_SYNC_INTERVAL`), and shortly after a print starts or ends. A sync is three small requests, plus Bambu's product list once a day.
+- **Refresh button:** does both right away, at most once every 30 seconds however many people click it.
+
+Open browser tabs only talk to the dashboard, so more viewers don't mean more requests to Bambu or the printer.
+
 The Bambu cloud API is **unofficial**. It's the API Bambu Studio and Handy use, documented by the community ([OpenBambuAPI](https://github.com/Doridian/OpenBambuAPI)). Bambu can change it without notice. If it breaks, live status keeps working, because that comes straight from the printer. Without an account, loaded RFID spools are still tracked locally from the AMS.
 
 **Security:** set `ADMIN_PASSWORD` so others on your network can view but not change settings. The dashboard is still meant for your home network only. Don't expose it to the internet without putting authentication in front of it (e.g. a reverse proxy with auth, Tailscale, or Cloudflare Access). Printer access codes and the Bambu token are stored in the SQLite database under `/data`.
@@ -90,14 +98,17 @@ The Bambu cloud API is **unofficial**. It's the API Bambu Studio and Handy use, 
 ```bash
 # backend (Python 3.12+)
 cd backend
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt pytest
+python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 DATA_DIR=../data .venv/bin/uvicorn app.main:app --reload --port 8000
 .venv/bin/pytest
+.venv/bin/ruff check ..
 
 # frontend (Node 24) — proxies /api and /ws to :8000
 cd frontend
 npm install
 npm run dev
+npm test
+npm run lint
 ```
 
 The UI is React + Vite + Tailwind with [shadcn/ui](https://ui.shadcn.com) (Radix primitives) and [lucide](https://lucide.dev) icons.
@@ -106,4 +117,4 @@ The UI is React + Vite + Tailwind with [shadcn/ui](https://ui.shadcn.com) (Radix
 
 ### Releases
 
-GitHub Actions runs the tests and builds a multi-arch image (amd64 + arm64) on every push to `main`, publishing it to GitHub Container Registry as `ghcr.io/<owner>/bambu-dashboard:latest`. Tag `vX.Y.Z` to publish a versioned image. After the first publish, make the package public under the repo's *Packages* settings if you want others to be able to pull it without logging in.
+GitHub Actions lints and tests the backend and frontend, checks dependencies for known vulnerabilities (`npm audit`, `pip-audit`; also every Monday), and then builds a multi-arch image (amd64 + arm64) on every push to `main`, publishing it to GitHub Container Registry as `ghcr.io/<owner>/bambu-dashboard:latest`. Tag `vX.Y.Z` to publish a versioned image. After the first publish, make the package public under the repo's *Packages* settings if you want others to be able to pull it without logging in.

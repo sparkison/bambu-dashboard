@@ -5,7 +5,12 @@ Usage:
   BAMBU_HOST=192.168.1.50 BAMBU_SERIAL=01P00A000000000 BAMBU_CODE=12345678 \
     python3 tools/lan_probe.py report.json
 """
-import json, os, ssl, sys, time
+import json
+import os
+import ssl
+import sys
+import time
+
 import paho.mqtt.client as mqtt
 
 HOST, SERIAL, CODE = os.environ["BAMBU_HOST"], os.environ["BAMBU_SERIAL"], os.environ["BAMBU_CODE"]
@@ -37,4 +42,5 @@ c.loop_start()
 time.sleep(12)
 c.loop_stop()
 print("messages:", len(msgs))
-json.dump({"merged": state, "raw": msgs}, open(OUT, "w"), indent=1)
+with open(OUT, "w") as f:
+    json.dump({"merged": state, "raw": msgs}, f, indent=1)

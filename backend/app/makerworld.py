@@ -47,7 +47,9 @@ def normalize(design: dict, profile_id: int | None) -> dict:
             "plates": [{
                 "index": p.get("index"),
                 "name": p.get("name") or f"Plate {p.get('index')}",
-                "thumbnail": p.get("thumbnail", {}).get("url") if isinstance(p.get("thumbnail"), dict) else p.get("thumbnail"),
+                "thumbnail": (
+                    p["thumbnail"].get("url") if isinstance(p.get("thumbnail"), dict) else p.get("thumbnail")
+                ),
                 "seconds": p.get("prediction") or 0,
                 "grams": p.get("weight") or 0,
                 "filaments": _filaments(p.get("filaments")),

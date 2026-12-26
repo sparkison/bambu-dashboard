@@ -30,7 +30,9 @@ class ColorNames:
         self.by_code: dict[tuple[str, str], str] = {}
         self.by_hex: dict[tuple[str, tuple[str, ...]], str] = {}
         self.entries: dict[str, dict] = {}  # by Bambu's 5-digit filament code ("10101")
-        self.source = CachedJson("filament color names", url, cache, lambda d: self.load(d["data"] if isinstance(d, dict) else d))
+        self.source = CachedJson(
+            "filament color names", url, cache, lambda d: self.load(d["data"] if isinstance(d, dict) else d)
+        )
 
     def refresh(self, force: bool = False) -> None:
         self.source.refresh(force)
