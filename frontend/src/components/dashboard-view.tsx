@@ -106,7 +106,7 @@ export function DashboardView({ onNavigate }: { onNavigate: (t: NavTarget) => vo
           value={formatGrams(stats.grams)}
           detail={
             stats.low.length ? (
-              <span className="flex items-center gap-1 text-red-600 dark:text-red-400">
+              <span className="flex items-center gap-1 text-amber-700 dark:text-amber-400">
                 <AlertTriangle className="size-3.5" /> {stats.low.length} running low
               </span>
             ) : (
@@ -438,10 +438,10 @@ function RunningLow({ spools, onMore }: { spools: Spool[]; onMore: () => void })
                     {s.color_name ?? s.name}
                     {s.color_name && <span className="font-normal text-muted-foreground"> · {s.name}</span>}
                   </span>
-                  <span className="text-red-600 tabular-nums dark:text-red-400">{formatGrams(s.net_weight)}</span>
+                  <span className="text-amber-700 tabular-nums dark:text-amber-400">{formatGrams(s.net_weight)}</span>
                 </div>
                 <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
-                  <div className="h-full rounded-full bg-red-500" style={{ width: `${Math.max(2, pct)}%` }} />
+                  <div className="h-full rounded-full bg-amber-500" style={{ width: `${Math.max(2, pct)}%` }} />
                 </div>
               </div>
             </div>

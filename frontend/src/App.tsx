@@ -6,7 +6,6 @@ import {
   Lock,
   Moon,
   Package,
-  Printer,
   Settings,
   Sun,
 } from "lucide-react"
@@ -68,10 +67,16 @@ export default function App() {
     <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="min-h-svh gap-0">
       <header className="sticky top-0 z-20 border-b bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex h-14 max-w-screen-2xl items-center gap-6 px-4">
-          <div className="flex flex-1 items-center gap-2 font-semibold whitespace-nowrap">
-            <Printer className="size-5 text-emerald-600" />
-            <span className="hidden sm:inline md:hidden lg:inline">Bambu Dashboard</span>
-            <span className="sm:hidden">{TABS.find((t) => t.id === tab)?.label}</span>
+          <div className="flex flex-1">
+            <a
+              href="#dashboard"
+              aria-label="Bambu Dashboard: go to the dashboard"
+              className="flex items-center gap-2 rounded-md font-semibold whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <img src="/favicon.svg" alt="" className="size-6" />
+              <span className="hidden sm:inline md:hidden lg:inline">Bambu Dashboard</span>
+              <span className="sm:hidden">{TABS.find((t) => t.id === tab)?.label}</span>
+            </a>
           </div>
 
           {/* Desktop tabs */}

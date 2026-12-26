@@ -1,4 +1,4 @@
-# Bambu Dashboard
+<h1><img src="frontend/public/favicon.svg" alt="" width="40" align="top"> Bambu Dashboard</h1>
 
 A self-hosted dashboard for Bambu Lab 3D printers. Runs as a single Docker container on your LAN.
 
@@ -11,22 +11,22 @@ A self-hosted dashboard for Bambu Lab 3D printers. Runs as a single Docker conta
 
 ## Screenshots
 
-![Dashboard: printer status, AMS slots, stats and charts](docs/screenshots/dashboard.webp)
+![Dashboard: printer status, AMS slots, stats and charts](docs/screenshots/dashboard-v2.webp)
 
 | Inventory | Print history |
 | --- | --- |
-| ![Filament inventory grouped by product and color](docs/screenshots/inventory.webp) | ![Print history with filament used and cost per print](docs/screenshots/prints.webp) |
+| ![Filament inventory grouped by product and color](docs/screenshots/inventory-v2.webp) | ![Print history with filament used and cost per print](docs/screenshots/prints-v2.webp) |
 
 | Cost calculator | Settings |
 | --- | --- |
-| ![Cost calculator with plates imported from MakerWorld](docs/screenshots/calculator.webp) | ![Settings: Bambu account, printers and cost inputs](docs/screenshots/settings.webp) |
+| ![Cost calculator with plates imported from MakerWorld](docs/screenshots/calculator-v2.webp) | ![Settings: Bambu account, printers and cost inputs](docs/screenshots/settings-v2.webp) |
 
 On a phone, the tabs move to a bottom bar:
 
 <p>
-  <img src="docs/screenshots/mobile-dashboard.webp" alt="Dashboard on a phone" width="260">
+  <img src="docs/screenshots/mobile-dashboard-v2.webp" alt="Dashboard on a phone" width="260">
   &nbsp;
-  <img src="docs/screenshots/mobile-inventory.webp" alt="Inventory on a phone" width="260">
+  <img src="docs/screenshots/mobile-inventory-v2.webp" alt="Inventory on a phone" width="260">
 </p>
 
 ## Quick start (Docker Compose)

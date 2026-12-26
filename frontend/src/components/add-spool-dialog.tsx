@@ -348,7 +348,7 @@ function LookupResult({ result }: { result: BarcodeResult }) {
       )}
       title={result.title ?? undefined}
     >
-      <FilamentSwatch colors={c.colors} name={c.product} className="size-8" hub={false} />
+      <FilamentSwatch colors={c.colors} name={c.product} className="size-8" />
       <div className="min-w-0 flex-1">
         <div className="truncate font-medium">
           {c.name} · {c.product}
@@ -438,7 +438,7 @@ function ColorButton({
         active && "bg-primary/10 ring-2 ring-primary",
       )}
     >
-      <FilamentSwatch colors={color.colors} name={product} className="size-9" hub={false} />
+      <FilamentSwatch colors={color.colors} name={product} className="size-9" />
       <span className="line-clamp-2 leading-tight">{color.name}</span>
     </button>
   )

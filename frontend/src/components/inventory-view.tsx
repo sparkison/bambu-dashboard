@@ -148,9 +148,9 @@ export function InventoryView() {
                 key={s.key}
                 className="flex shrink-0 snap-start items-center gap-2 rounded-full border py-1 pr-3 pl-1 text-sm whitespace-nowrap"
               >
-                <FilamentSwatch colors={s.colors} name={s.name} className="size-7" hub={false} />
+                <FilamentSwatch colors={s.colors} name={s.name} className="size-7" />
                 <span className="font-medium">{[s.color_name, s.name].filter(Boolean).join(" · ")}</span>
-                <span className="text-red-600 tabular-nums dark:text-red-400">{formatGrams(s.net_weight)}</span>
+                <span className="text-amber-700 tabular-nums dark:text-amber-400">{formatGrams(s.net_weight)}</span>
                 {where(s) && <Badge variant="outline">{where(s)}</Badge>}
               </div>
             ))}
@@ -244,7 +244,7 @@ function StatCard({ icon: Icon, label, value, warn }: { icon: typeof Package; la
   return (
     <Card className="py-4">
       <CardContent className="flex items-center gap-3 px-4">
-        <div className={cn("rounded-lg bg-muted p-2", warn && "bg-red-500/10 text-red-600 dark:text-red-400")}>
+        <div className={cn("rounded-lg bg-muted p-2", warn && "bg-amber-500/10 text-amber-700 dark:text-amber-400")}>
           <Icon className="size-5" />
         </div>
         <div>
@@ -342,7 +342,7 @@ function GroupCard({
                 <Progress
                   value={s.depleted ? 0 : (p ?? 0)}
                   className="h-1.5 flex-1"
-                  indicatorClassName={isLow(s) ? "bg-red-500" : undefined}
+                  indicatorClassName={isLow(s) ? "bg-amber-500" : undefined}
                 />
                 <span className="w-14 text-right text-muted-foreground tabular-nums">
                   {s.depleted ? "empty" : formatGrams(s.net_weight)}

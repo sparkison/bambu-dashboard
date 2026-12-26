@@ -210,7 +210,7 @@ export function PrintsView() {
                   <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                     <span className="flex -space-x-1.5">
                       {t.filaments.map((f, i) => (
-                        <FilamentSwatch key={i} colors={[f.color]} name={f.name} className="size-4" hub={false} />
+                        <FilamentSwatch key={i} colors={[f.color]} name={f.name} className="size-4" />
                       ))}
                     </span>
                     <span className="truncate tabular-nums">
@@ -274,7 +274,7 @@ export function PrintsView() {
                             <Tooltip key={i}>
                               <TooltipTrigger asChild>
                                 <span>
-                                  <FilamentSwatch colors={[f.color]} name={f.name} className="size-6" hub={false} />
+                                  <FilamentSwatch colors={[f.color]} name={f.name} className="size-6" />
                                 </span>
                               </TooltipTrigger>
                               <TooltipContent>
@@ -405,7 +405,7 @@ function SelectionDialog({
             <div className="flex max-h-56 flex-col gap-2 overflow-y-auto">
               {filaments.map((f) => (
                 <div key={f.key} className="flex items-center gap-3 text-sm">
-                  <FilamentSwatch colors={[f.color]} name={f.name} className="size-5" hub={false} />
+                  <FilamentSwatch colors={[f.color]} name={f.name} className="size-5" />
                   <span className="min-w-0 flex-1 truncate">{f.name}</span>
                   <span className="text-muted-foreground tabular-nums">{formatGrams(f.grams)}</span>
                 </div>

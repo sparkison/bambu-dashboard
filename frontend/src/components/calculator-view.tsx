@@ -207,7 +207,7 @@ function RowEditor({
         <div className="flex h-9 min-w-0 items-center gap-2 text-sm">
           <div className="flex min-w-0 -space-x-2.5 overflow-hidden">
             {r.filaments.map((f, i) => (
-              <FilamentSwatch key={i} colors={[f.color]} className="size-6" hub={false} />
+              <FilamentSwatch key={i} colors={[f.color]} className="size-6" />
             ))}
           </div>
           <span className="whitespace-nowrap tabular-nums">{formatGrams(r.filaments.reduce((s, f) => s + f.grams, 0))}</span>
@@ -414,7 +414,7 @@ function MakerWorldImport({ onAdd }: { onAdd: (rows: Row[]) => void }) {
                         </div>
                         <div className="mt-1 flex -space-x-1">
                           {pl.filaments.map((f, i) => (
-                            <FilamentSwatch key={i} colors={[f.color]} className="size-5" hub={false} />
+                            <FilamentSwatch key={i} colors={[f.color]} className="size-5" />
                           ))}
                         </div>
                       </div>

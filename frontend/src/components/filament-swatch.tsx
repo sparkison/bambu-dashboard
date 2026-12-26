@@ -4,20 +4,18 @@ import { filamentBackground, finishOf } from "@/lib/filament"
 import { cssColor } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
-/** A spool-like color disc. */
+/** A round color swatch. */
 export function FilamentSwatch({
   colors,
   name,
   className,
   active,
-  hub = true,
 }: {
   colors: (string | null | undefined)[]
   /** Product name, used to pick the finish (silk shine, translucent checkerboard…). */
   name?: string | null
   className?: string
   active?: boolean
-  hub?: boolean
 }) {
   const finish = finishOf(name)
   const background = filamentBackground(colors, finish)
@@ -34,11 +32,7 @@ export function FilamentSwatch({
         className,
       )}
       style={style}
-    >
-      {background && hub && (
-        <span className="size-[28%] rounded-full bg-background shadow-[inset_0_1px_2px_rgb(0_0_0/0.35)] ring-1 ring-black/10 dark:ring-white/15" />
-      )}
-    </span>
+    />
   )
 }
 
