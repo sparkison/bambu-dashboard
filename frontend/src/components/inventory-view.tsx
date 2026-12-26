@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { AlertTriangle, Package, PackageOpen, PackagePlus, Plus, Search, Trash2, Weight } from "lucide-react"
+import { AlertTriangle, Lock, Package, PackageOpen, PackagePlus, Plus, Search, Trash2, Weight } from "lucide-react"
 import { useMemo, useState } from "react"
 import { toast } from "sonner"
 
@@ -158,8 +158,18 @@ export function InventoryView() {
           <Switch id="show-empty" checked={showEmpty} onCheckedChange={setShowEmpty} />
           <Label htmlFor="show-empty">Show used up</Label>
         </div>
-        {!locked && (
-          <Button onClick={() => setAdding(true)}>
+        {locked ? (
+          // Settings are locked (ADMIN_PASSWORD): say so rather than hiding the button
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="outline" className="ml-auto" onClick={() => (location.hash = "settings")}>
+                <Lock /> Add spools
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Locked. Unlock in Settings to add or remove spools.</TooltipContent>
+          </Tooltip>
+        ) : (
+          <Button className="ml-auto" onClick={() => setAdding(true)}>
             <Plus /> Add spools
           </Button>
         )}

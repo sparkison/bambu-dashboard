@@ -276,7 +276,8 @@ function AddSpoolForm({ onDone }: { onDone: () => void }) {
         </div>
       </div>
 
-      <DialogFooter>
+      {/* pinned so Add stays visible while the color list scrolls on short screens */}
+      <DialogFooter className="sticky -bottom-4 z-10 bg-popover">
         <Button type="button" variant="outline" onClick={onDone}>
           Cancel
         </Button>
