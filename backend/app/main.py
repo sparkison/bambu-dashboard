@@ -20,6 +20,7 @@ from .colors import ColorNames, tray_code
 from .db import Database
 from .printers import PrinterManager
 from .sync import CloudSync, model_name
+from .timelapse import Timelapses
 
 logging.basicConfig(level=config.LOG_LEVEL, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("bambu-dashboard")
@@ -27,6 +28,7 @@ log = logging.getLogger("bambu-dashboard")
 db = Database(config.DATA_DIR / "bambu-dashboard.db")
 printers = PrinterManager(db)
 cameras = Cameras()
+timelapses = Timelapses(db, printers, config.DATA_DIR / "timelapses", config.TIMELAPSE_MAX_GB * 1e9)
 auth = Auth(db)
 colors = ColorNames(config.COLOR_NAMES_URL, config.DATA_DIR / "filament_colors.json")
 barcodes = BarcodeIndex(config.BARCODE_DB_URL, config.DATA_DIR / "barcodes.json", colors)
@@ -41,10 +43,12 @@ async def lifespan(app: FastAPI):
     await printers.start(discovery=config.DISCOVERY_ENABLED)
     cloud = CloudSync(db, printers, config.BAMBU_API_URL, config.CLOUD_SYNC_INTERVAL)
     cloud.start()
+    timelapses.start()
     color_task = asyncio.create_task(_refresh_colors())
     yield
     color_task.cancel()
     cameras.stop()
+    timelapses.stop()
     await cloud.stop()
     await printers.stop()
 
@@ -346,13 +350,31 @@ def list_tasks(limit: int = 500, offset: int = 0):
     names = _filament_names()
     now = time.time()
     tasks = db.tasks(limit, offset)
+    ready = timelapses.ready()
     for t in tasks:
+        t["timelapse"] = t["id"] in ready
         t["model_url"] = makerworld.model_url(t.pop("design_id"))
         t["cost"] = costs.task_cost(t, c, names, now)
         for f in t["filaments"]:
             f["name"] = names.get(f.get("filament_id") or "")
             f["color_name"] = colors.lookup(f.get("filament_id"), None, [f["color"]] if f.get("color") else None)
     return tasks
+
+
+@app.get("/api/timelapses/{task_id}", dependencies=ADMIN)
+def timelapse(task_id: str):
+    """The video of a finished print. Locked like the live camera, since it shows the same room."""
+    path = timelapses.path(task_id)
+    if not path:
+        raise HTTPException(404, "There's no time-lapse of this print.")
+    return FileResponse(path, media_type="video/mp4", headers={"Cache-Control": "private, max-age=86400"})
+
+
+@app.delete("/api/timelapses/{task_id}", dependencies=ADMIN)
+def delete_timelapse(task_id: str):
+    if not timelapses.delete(task_id):
+        raise HTTPException(404, "There's no time-lapse of this print.")
+    return {"ok": True}
 
 
 @app.get("/api/costs")

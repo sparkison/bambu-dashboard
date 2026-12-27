@@ -134,6 +134,7 @@ export type Task = {
   cover: string | null
   model_title: string | null
   model_url: string | null
+  timelapse: boolean
   status: number | null
   start_time: number | null
   end_time: number | null
@@ -295,6 +296,7 @@ export const api = {
     note?: string | null
   }) => request("/api/spools", { method: "POST", body: json(s) }),
   deleteSpool: (key: string) => request(`/api/spools/${encodeURIComponent(key)}`, { method: "DELETE" }),
+  deleteTimelapse: (taskId: string) => request(`/api/timelapses/${taskId}`, { method: "DELETE" }),
   catalog: () => request<CatalogItem[]>("/api/catalog"),
   filamentColors: () => request<ColorProduct[]>("/api/filament-colors"),
   barcode: (codes: string[]) =>

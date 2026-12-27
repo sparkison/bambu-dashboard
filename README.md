@@ -4,6 +4,7 @@ A self-hosted dashboard for Bambu Lab 3D printers. Runs as a single Docker conta
 
 - **Live printer status:** printing / free, progress, time left, finish time, layers, temperatures. Status comes straight from each printer over your local network, and you can add as many printers as you have.
 - **Live camera view:** watch the print from the printer's own camera. Turn on **LAN Only Liveview** in the camera settings on the printer's screen; the printer stays connected to Bambu's cloud (this is not *LAN Only Mode*). Tested on a P2S. P1 and A1 printers use a different camera system and aren't supported yet.
+- **Time-lapses:** a short video of each finished print, with a play button on its picture. They're made from the printer's own camera recordings, so the printer needs a USB drive and video recording turned on in its camera settings. The videos are kept in `/data/timelapses`, so they stay when the recordings are gone. They take up to 1 GB by default (`TIMELAPSE_MAX_GB`), after which the oldest are removed; you can also delete them one by one. Tested on a P2S.
 - **AMS at a glance:** what's loaded in every slot, with color, material, grams left, and AMS humidity and temperature.
 - **Filament inventory:** every spool you've ever loaded, synced from your Bambu account, grouped by product and color, with a "running low" list that skips filaments you have another spool of. Click a filament for its details: every spool, recent prints that used it, and a link to Bambu's online store.
 - **Adding sealed spools:** scan the box label with your phone camera (or type the 5-digit filament code or the SKU, e.g. `A06-P00`) and the product and color are filled in. If the barcode isn't known yet, the app reads the SKU printed on the label instead (text recognition runs in your browser) and remembers the barcode for next time. Or pick the product and a named color from Bambu's color list. Each inventory card also has a one-tap "add a sealed spool" button for restocking a color you already have. (Browsers only allow a live camera view over HTTPS; on plain `http://` the Scan button takes a photo instead, which works just as well.)
@@ -62,7 +63,8 @@ Printers announce themselves with UDP broadcasts, which a normal (bridged) Docke
 | Variable | Default | |
 |---|---|---|
 | `PORT` | `8000` | Web UI port |
-| `ADMIN_PASSWORD` | *(none)* | Locks everything that changes data (printer setup, costs, Bambu account, adding/removing spools) and the camera behind a password. Other viewing stays open. Unlocking lasts 30 days per browser. |
+| `TIMELAPSE_MAX_GB` | `1` | Space for time-lapse videos (roughly 10 MB each). When it's full, the videos of the oldest prints are removed to make room for new ones. `0` turns time-lapses off. |
+| `ADMIN_PASSWORD` | *(none)* | Locks everything that changes data (printer setup, costs, Bambu account, adding/removing spools) and the camera and time-lapses behind a password. Other viewing stays open. Unlocking lasts 30 days per browser. |
 | `DATA_DIR` | `/data` | Where the SQLite database lives |
 | `CLOUD_SYNC_INTERVAL` | `300` | Seconds between Bambu account syncs (prints also trigger a sync when they start and finish) |
 | `DISCOVERY` | `true` | Listen for printer broadcasts on UDP 2021 |

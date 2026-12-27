@@ -11,6 +11,7 @@ services:
     environment:
       PORT: "8000"              # web UI port on the host
       # ADMIN_PASSWORD: "change-me"   # require a password to change settings
+      # TIMELAPSE_MAX_GB: "1"         # oldest time-lapses are removed beyond this
       # CLOUD_SYNC_INTERVAL: "300"
       # DISCOVERY: "false"
     volumes:

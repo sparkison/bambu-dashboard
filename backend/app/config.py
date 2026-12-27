@@ -7,6 +7,8 @@ BAMBU_API_URL = os.environ.get("BAMBU_API_URL", "https://api.bambulab.com").rstr
 CLOUD_SYNC_INTERVAL = int(os.environ.get("CLOUD_SYNC_INTERVAL", "300"))
 DISCOVERY_ENABLED = os.environ.get("DISCOVERY", "true").lower() not in ("0", "false", "no")
 LOG_LEVEL = os.environ.get("LOG_LEVEL", "INFO").upper()
+# Space for time-lapse videos; the oldest prints' videos make way for new ones. 0 turns time-lapses off.
+TIMELAPSE_MAX_GB = float(os.environ.get("TIMELAPSE_MAX_GB") or "1")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 # Bambu Studio's filament color table; set to "" to turn color names off.
 COLOR_NAMES_URL = os.environ.get(
