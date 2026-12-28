@@ -6,3 +6,4 @@ __pycache__/
 data/
 *.log
 frontend/public/ocr/
+*-bundle.tar.gz

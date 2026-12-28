@@ -54,6 +54,12 @@ Open `http://<your-server>:7200`, go to **Settings**, then either:
 
 *Apps → Discover Apps → Custom App* (or *Install via YAML*) and paste the compose file above. Point the `/data` volume at a dataset, for example `/mnt/tank/apps/bambu-dashboard`. If port 7200 is already taken on the host, change `PORT`.
 
+### In dash-manager
+
+[dash-manager](https://github.com/sparkison/dash-manager) can run Bambu Dashboard next to other dashboards in one container. It installs the bundle on the latest release, which GitHub Actions adds when a version tag such as `v1.0.0` is pushed. To try a version before releasing it, build the frontend, run `scripts/bundle.sh`, and choose the file it makes under **Install from a file**.
+
+To move an existing Bambu Dashboard there, stop it and copy its `data` folder to dash-manager's `data/apps/bambu-dashboard` before installing.
+
 ### Without host networking
 
 Printers announce themselves with UDP broadcasts, which a normal (bridged) Docker network doesn't pass through. If you can't use `network_mode: host`, map the port instead (`ports: ["7200:7200"]`) and enter each printer's IP address in Settings. It's best to give printers a fixed IP (a DHCP reservation) in that case.
@@ -120,7 +126,7 @@ The UI is React + Vite + Tailwind with [shadcn/ui](https://ui.shadcn.com) (Radix
 
 ### Releases
 
-GitHub Actions lints and tests the backend and frontend, checks dependencies for known vulnerabilities (`npm audit`, `pip-audit`; also every Monday), and then builds a multi-arch image (amd64 + arm64) on every push to `main`, publishing it to GitHub Container Registry as `ghcr.io/<owner>/bambu-dashboard:latest`. Tag `vX.Y.Z` to publish a versioned image. After the first publish, make the package public under the repo's *Packages* settings if you want others to be able to pull it without logging in.
+GitHub Actions lints and tests the backend and frontend, checks dependencies for known vulnerabilities (`npm audit`, `pip-audit`; also every Monday), and then builds a multi-arch image (amd64 + arm64) on every push to `main`, publishing it to GitHub Container Registry as `ghcr.io/<owner>/bambu-dashboard:latest`. Tag `vX.Y.Z` to publish a versioned image and a release with the bundle for dash-manager. After the first publish, make the package public under the repo's *Packages* settings if you want others to be able to pull it without logging in.
 
 ## License
 

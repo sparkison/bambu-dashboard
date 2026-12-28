@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "bambu-dashboard",
+  "name": "Bambu Dashboard",
+  "description": "3D printers, filament and print costs",
+  "version": "dev",
+  "icon": "static/favicon.svg",
+  "port": 7200,
+  "command": ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "{port}", "--proxy-headers", "--ws-per-message-deflate", "false"],
+  "backup_exclude": ["timelapses"],
+  "settings": [
+    { "key": "TIMELAPSE_MAX_GB", "label": "Space for time-lapse videos, in GB", "type": "number", "default": "1", "help": "The oldest are removed beyond this. 0 turns time-lapses off." },
+    { "key": "CLOUD_SYNC_INTERVAL", "label": "Seconds between Bambu account syncs", "type": "number", "default": "300" },
+    { "key": "DISCOVERY", "label": "Find printers on the network", "type": "boolean", "default": "true", "help": "Needs host networking" },
+    { "key": "BAMBU_API_URL", "label": "Bambu cloud address", "default": "https://api.bambulab.com", "help": "For accounts in China: https://api.bambulab.cn" }
+  ]
+}
