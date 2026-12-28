@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import config, costs, makerworld
+from . import config, costs, makerworld, summary
 from .auth import COOKIE, MAX_AGE, Auth
 from .barcodes import BarcodeIndex, OnlineLookupError, gtin14
 from .camera import CameraError, Cameras
@@ -375,6 +375,12 @@ def delete_timelapse(task_id: str):
     if not timelapses.delete(task_id):
         raise HTTPException(404, "There's no time-lapse of this print.")
     return {"ok": True}
+
+
+@app.get("/api/summary")
+def manager_summary():
+    """A few lines for dash-manager's page. Only what anyone can already see here without the password."""
+    return summary.build(printers.summaries(), list_spools(), db.tasks(200), cloud.status())
 
 
 @app.get("/api/costs")
