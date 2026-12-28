@@ -1,6 +1,6 @@
 <h1><img src="frontend/public/favicon.svg" alt="" width="40" align="top"> Bambu Dashboard</h1>
 
-A self-hosted dashboard for Bambu Lab 3D printers. Runs as a single Docker container on your LAN.
+A self-hosted dashboard for Bambu Lab 3D printers. Runs as a single Docker container. A personal project, not affiliated with Bambu Lab.
 
 - **Live printer status:** printing / free, progress, time left, finish time, layers, temperatures. Status comes straight from each printer over your local network, and you can add as many printers as you have.
 - **Live camera view:** watch the print from the printer's own camera. Turn on **LAN Only Liveview** in the camera settings on the printer's screen; the printer stays connected to Bambu's cloud (this is not *LAN Only Mode*). Tested on a P2S. P1 and A1 printers use a different camera system and aren't supported yet.
@@ -13,25 +13,27 @@ A self-hosted dashboard for Bambu Lab 3D printers. Runs as a single Docker conta
 
 ## Screenshots
 
-![Dashboard: printer status, AMS slots, stats and charts](docs/screenshots/dashboard-v4.webp)
+The printer, prints and costs are made up.
+
+![Dashboard: printer status, AMS slots, stats and charts](docs/screenshots/dashboard-v5.webp)
 
 | Inventory | Print history |
 | --- | --- |
-| ![Filament inventory grouped by product and color](docs/screenshots/inventory-v4.webp) | ![Print history with filament used and cost per print](docs/screenshots/prints-v2.webp) |
+| ![Filament inventory grouped by product and color](docs/screenshots/inventory-v5.webp) | ![Print history with filament used and cost per print](docs/screenshots/prints-v3.webp) |
 
 | Cost calculator | Settings |
 | --- | --- |
-| ![Cost calculator with plates imported from MakerWorld](docs/screenshots/calculator-v2.webp) | ![Settings: Bambu account, printers and cost inputs](docs/screenshots/settings-v2.webp) |
+| ![Cost calculator with plates imported from MakerWorld](docs/screenshots/calculator-v3.webp) | ![Settings: Bambu account, printers and cost inputs](docs/screenshots/settings-v3.webp) |
 
 On a phone, the tabs move to a bottom bar:
 
 <p>
-  <img src="docs/screenshots/mobile-dashboard-v4.webp" alt="Dashboard on a phone" width="260">
+  <img src="docs/screenshots/mobile-dashboard-v5.webp" alt="Dashboard on a phone" width="260">
   &nbsp;
-  <img src="docs/screenshots/mobile-inventory-v4.webp" alt="Inventory on a phone" width="260">
+  <img src="docs/screenshots/mobile-inventory-v5.webp" alt="Inventory on a phone" width="260">
 </p>
 
-## Quick start (Docker Compose)
+## Run it
 
 ```yaml
 services:
@@ -50,22 +52,6 @@ Open `http://<your-server>:7200`, go to **Settings**, then either:
 1. **Connect your Bambu account** (recommended). Your printers are added automatically, including their access codes, and your spool inventory and print history are synced. Bambu emails you a verification code at login. Your password is not stored, only the login token Bambu issues. The token lasts about three months, after which the dashboard asks you to log in again.
 2. **Add a printer by hand.** You need its serial number and the **access code** shown on the printer's screen under *Settings → Network / LAN Only*. **LAN Only mode doesn't need to be turned on**, so Bambu Handy and cloud printing keep working.
 
-### TrueNAS SCALE
-
-*Apps → Discover Apps → Custom App* (or *Install via YAML*) and paste the compose file above. Point the `/data` volume at a dataset, for example `/mnt/tank/apps/bambu-dashboard`. If port 7200 is already taken on the host, change `PORT`.
-
-### In dash-manager
-
-[dash-manager](https://github.com/sparkison/dash-manager) can run Bambu Dashboard next to other dashboards in one container. It installs the bundle on the latest release, which GitHub Actions adds when a version tag such as `v1.0.0` is pushed. To try a version before releasing it, build the frontend, run `scripts/bundle.sh`, and choose the file it makes under **Install from a file**.
-
-To move an existing Bambu Dashboard there, stop it and copy its `data` folder to dash-manager's `data/apps/bambu-dashboard` before installing.
-
-### Without host networking
-
-Printers announce themselves with UDP broadcasts, which a normal (bridged) Docker network doesn't pass through. If you can't use `network_mode: host`, map the port instead (`ports: ["7200:7200"]`) and enter each printer's IP address in Settings. It's best to give printers a fixed IP (a DHCP reservation) in that case.
-
-## Configuration
-
 | Variable | Default | |
 |---|---|---|
 | `PORT` | `7200` | Web UI port |
@@ -79,6 +65,22 @@ Printers announce themselves with UDP broadcasts, which a normal (bridged) Docke
 | `BARCODE_DB_URL` | Open Filament Database's Bambu Lab file | Used to identify box barcodes. Downloaded at startup, cached in `/data`, refreshed weekly. Set to empty to turn off; typed filament codes, SKUs and remembered barcodes still work. |
 | `BARCODE_LOOKUP_URL` | UPCitemdb's free lookup | Asked about a barcode the database doesn't know; its product title is matched to a Bambu color, which you confirm. Only the barcode number is sent, results are cached, and the free tier allows about 100 lookups a day. Must return UPCitemdb-style JSON, with `{code}` standing for the barcode. Set to empty to turn off. |
 | `LOG_LEVEL` | `INFO` | |
+
+It's meant for a home network. Don't expose it to the internet without authentication in front, such as Cloudflare Access. Set `ADMIN_PASSWORD` so others at home can look but not change settings or watch the camera. Printer access codes and the Bambu token are stored in the database under `/data`.
+
+### TrueNAS SCALE
+
+*Apps → Discover Apps → Custom App* (or *Install via YAML*) and paste the compose file above. Point the `/data` volume at a dataset, for example `/mnt/tank/apps/bambu-dashboard`. If port 7200 is already taken on the host, change `PORT`.
+
+### In dash-manager
+
+[dash-manager](https://github.com/sparkison/dash-manager) runs Bambu Dashboard next to other dashboards in one container, with updates at the press of a button. Paste `https://github.com/sparkison/bambu-dashboard` under **Add an app** on its admin page.
+
+To move an existing Bambu Dashboard there, stop it and copy its `data` folder to dash-manager's `data/apps/bambu-dashboard` before installing.
+
+### Without host networking
+
+Printers announce themselves with UDP broadcasts, which a normal (bridged) Docker network doesn't pass through. If you can't use `network_mode: host`, map the port instead (`ports: ["7200:7200"]`) and enter each printer's IP address in Settings. It's best to give printers a fixed IP (a DHCP reservation) in that case.
 
 ## How it works
 
@@ -100,33 +102,30 @@ Open browser tabs only talk to the dashboard, so more viewers don't mean more re
 
 The Bambu cloud API is **unofficial**. It's the API Bambu Studio and Handy use, documented by the community ([OpenBambuAPI](https://github.com/Doridian/OpenBambuAPI)). Bambu can change it without notice. If it breaks, live status keeps working, because that comes straight from the printer. Without an account, loaded RFID spools are still tracked locally from the AMS.
 
-**Security:** set `ADMIN_PASSWORD` so others on your network can view but not change settings or watch the camera. The dashboard is still meant for your home network only. Don't expose it to the internet without putting authentication in front of it (e.g. a reverse proxy with auth, Tailscale, or Cloudflare Access). Printer access codes and the Bambu token are stored in the SQLite database under `/data`.
-
 ## Development
 
-```bash
-# backend (Python 3.12+)
-cd backend
-python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-DATA_DIR=../data .venv/bin/uvicorn app.main:app --reload --port 7200
-.venv/bin/pytest
-.venv/bin/ruff check ..
+```sh
+cd backend && uv venv --seed --python 3.12 .venv && .venv/bin/pip install -r requirements-dev.txt
+DATA_DIR=../data .venv/bin/uvicorn app.main:app --reload --port 7200   # API on :7200
 
-# frontend (Node 24) — proxies /api and /ws to :7200
-cd frontend
-npm install
-npm run dev
-npm test
-npm run lint
+cd frontend && npm install && npm run dev   # app on :5173, using that API
 ```
 
-The UI is React + Vite + Tailwind with [shadcn/ui](https://ui.shadcn.com) (Radix primitives) and [lucide](https://lucide.dev) icons.
+Without [uv](https://docs.astral.sh/uv/), use `python3.12 -m venv .venv` instead.
 
-`tools/` has two standalone probe scripts for exploring the printer's MQTT data and the cloud API.
+Checks: `ruff check` in the root, `pytest` in `backend`, and `npm run lint`, `npm test` and `npm run build` in `frontend`.
+
+The UI is React + Vite + Tailwind with [shadcn/ui](https://ui.shadcn.com) and [lucide](https://lucide.dev) icons. `tools/` has two standalone scripts for exploring the printer's MQTT data and the cloud API.
 
 ### Releases
 
-GitHub Actions lints and tests the backend and frontend, checks dependencies for known vulnerabilities (`npm audit`, `pip-audit`; also every Monday), and then builds a multi-arch image (amd64 + arm64) on every push to `main`, publishing it to GitHub Container Registry as `ghcr.io/<owner>/bambu-dashboard:latest`. Tag `vX.Y.Z` to publish a versioned image and a release with the bundle for dash-manager. After the first publish, make the package public under the repo's *Packages* settings if you want others to be able to pull it without logging in.
+Every push to `main` is tested, checked for known vulnerabilities, and published as the `latest` Docker image. A version tag also makes a release, with the bundle that dash-manager installs:
+
+```sh
+git tag v1.2.3 && git push origin v1.2.3
+```
+
+The version in the footer comes from that tag. To try a build in dash-manager before releasing it, build the frontend, run `scripts/bundle.sh`, and choose the file it makes under **Install from a file**.
 
 ## License
 
