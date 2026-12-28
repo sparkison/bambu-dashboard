@@ -75,7 +75,7 @@ export default function App() {
               aria-label="Bambu Dashboard: go to the dashboard"
               className="flex items-center gap-2 rounded-md font-semibold whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             >
-              <img src="/favicon.svg" alt="" className="size-6" />
+              <img src="/favicon.svg" alt="" className="size-7" />
               <span className="hidden sm:inline md:hidden lg:inline">Bambu Dashboard</span>
               <span className="sm:hidden">{TABS.find((t) => t.id === tab)?.label}</span>
             </a>
