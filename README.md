@@ -39,30 +39,30 @@ services:
     image: ghcr.io/sparkison/bambu-dashboard:latest
     network_mode: host          # enables automatic printer discovery
     environment:
-      PORT: "8000"
+      PORT: "7200"
     volumes:
       - ./data:/data
     restart: unless-stopped
 ```
 
-Open `http://<your-server>:8000`, go to **Settings**, then either:
+Open `http://<your-server>:7200`, go to **Settings**, then either:
 
 1. **Connect your Bambu account** (recommended). Your printers are added automatically, including their access codes, and your spool inventory and print history are synced. Bambu emails you a verification code at login. Your password is not stored, only the login token Bambu issues. The token lasts about three months, after which the dashboard asks you to log in again.
 2. **Add a printer by hand.** You need its serial number and the **access code** shown on the printer's screen under *Settings → Network / LAN Only*. **LAN Only mode doesn't need to be turned on**, so Bambu Handy and cloud printing keep working.
 
 ### TrueNAS SCALE
 
-*Apps → Discover Apps → Custom App* (or *Install via YAML*) and paste the compose file above. Point the `/data` volume at a dataset, for example `/mnt/tank/apps/bambu-dashboard`. If port 8000 is already taken on the host, change `PORT`.
+*Apps → Discover Apps → Custom App* (or *Install via YAML*) and paste the compose file above. Point the `/data` volume at a dataset, for example `/mnt/tank/apps/bambu-dashboard`. If port 7200 is already taken on the host, change `PORT`.
 
 ### Without host networking
 
-Printers announce themselves with UDP broadcasts, which a normal (bridged) Docker network doesn't pass through. If you can't use `network_mode: host`, map the port instead (`ports: ["8000:8000"]`) and enter each printer's IP address in Settings. It's best to give printers a fixed IP (a DHCP reservation) in that case.
+Printers announce themselves with UDP broadcasts, which a normal (bridged) Docker network doesn't pass through. If you can't use `network_mode: host`, map the port instead (`ports: ["7200:7200"]`) and enter each printer's IP address in Settings. It's best to give printers a fixed IP (a DHCP reservation) in that case.
 
 ## Configuration
 
 | Variable | Default | |
 |---|---|---|
-| `PORT` | `8000` | Web UI port |
+| `PORT` | `7200` | Web UI port |
 | `TIMELAPSE_MAX_GB` | `1` | Space for time-lapse videos (roughly 10 MB each). When it's full, the videos of the oldest prints are removed to make room for new ones. `0` turns time-lapses off. |
 | `ADMIN_PASSWORD` | *(none)* | Locks everything that changes data (printer setup, costs, Bambu account, adding/removing spools) and the camera and time-lapses behind a password. Other viewing stays open. Unlocking lasts 30 days per browser. |
 | `DATA_DIR` | `/data` | Where the SQLite database lives |
@@ -102,11 +102,11 @@ The Bambu cloud API is **unofficial**. It's the API Bambu Studio and Handy use, 
 # backend (Python 3.12+)
 cd backend
 python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-DATA_DIR=../data .venv/bin/uvicorn app.main:app --reload --port 8000
+DATA_DIR=../data .venv/bin/uvicorn app.main:app --reload --port 7200
 .venv/bin/pytest
 .venv/bin/ruff check ..
 
-# frontend (Node 24) — proxies /api and /ws to :8000
+# frontend (Node 24) — proxies /api and /ws to :7200
 cd frontend
 npm install
 npm run dev

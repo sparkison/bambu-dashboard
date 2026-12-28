@@ -8,8 +8,8 @@ export default defineConfig({
   resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
   server: {
     proxy: {
-      '/api': 'http://localhost:8000',
-      '/ws': { target: 'ws://localhost:8000', ws: true },
+      '/api': 'http://localhost:7200',
+      '/ws': { target: 'ws://localhost:7200', ws: true },
     },
   },
 })

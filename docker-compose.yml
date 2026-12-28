@@ -6,10 +6,10 @@ services:
     container_name: bambu-dashboard
     # Host networking lets the app hear printers' LAN discovery broadcasts (UDP 2021),
     # so printers are found automatically and followed if their IP changes.
-    # Without it, use `ports: ["8000:8000"]` and enter each printer's IP by hand.
+    # Without it, use `ports: ["7200:7200"]` and enter each printer's IP by hand.
     network_mode: host
     environment:
-      PORT: "8000"              # web UI port on the host
+      PORT: "7200"              # web UI port on the host
       # ADMIN_PASSWORD: "change-me"   # require a password to change settings
       # TIMELAPSE_MAX_GB: "1"         # oldest time-lapses are removed beyond this
       # CLOUD_SYNC_INTERVAL: "300"
