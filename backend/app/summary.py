@@ -32,7 +32,7 @@ def doing(printer: dict) -> str:
     job = printer["job"]
     parts = [f"{job['percent']}%"] if job["percent"] is not None else ["Printing"]
     if left := job["remaining_min"]:
-        parts.append(f"{left // 60} h {left % 60} min left" if left >= 60 else f"{left} min left")
+        parts.append(f"{left // 60}h {left % 60}m left" if left >= 60 else f"{left}m left")
     return ", ".join(parts)
 
 
@@ -42,7 +42,7 @@ def build(printers: list[dict], spools: list[dict], tasks: list[dict], cloud: di
     stats = [{"label": p["name"][:60], "value": doing(p)} for p in printers[:4]]
     stats.append({"label": "Spools", "value": str(sum(not s["depleted"] for s in spools))})
     month = [t for t in tasks if t["status"] == 2 and (t["end_time"] or 0) > now - 30 * 86400]
-    stats.append({"label": "Prints in 30 days", "value": str(len(month))})
+    stats.append({"label": "30-day prints", "value": str(len(month))})
 
     notices = []
     for p in printers:

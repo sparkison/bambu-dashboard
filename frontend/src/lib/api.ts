@@ -271,15 +271,22 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 const json = (body: unknown) => JSON.stringify(body)
 
-export const api = {
-  printers: () => request<Printer[]>("/api/printers"),
-  printerConfig: () =>
-    request<{ printers: PrinterConfig[]; discovered: DiscoveredPrinter[] }>("/api/printers/config"),
-  savePrinter: (p: Partial<Omit<PrinterConfig, "access_code">> & { serial: string; access_code?: string }) =>
-    request("/api/printers", { method: "POST", body: json(p) }),
-  deletePrinter: (serial: string) => request(`/api/printers/${serial}`, { method: "DELETE" }),
+/** A live connection next to this page, wherever that is */
+export function socketUrl(path: string) {
+  const url = new URL(path, location.href.split("#")[0])
+  url.protocol = url.protocol === "https:" ? "wss:" : "ws:"
+  return url.href
+}
 
-  spools: () => request<Spool[]>("/api/spools"),
+export const api = {
+  printers: () => request<Printer[]>("api/printers"),
+  printerConfig: () =>
+    request<{ printers: PrinterConfig[]; discovered: DiscoveredPrinter[] }>("api/printers/config"),
+  savePrinter: (p: Partial<Omit<PrinterConfig, "access_code">> & { serial: string; access_code?: string }) =>
+    request("api/printers", { method: "POST", body: json(p) }),
+  deletePrinter: (serial: string) => request(`api/printers/${serial}`, { method: "DELETE" }),
+
+  spools: () => request<Spool[]>("api/spools"),
   addSpools: (s: {
     name: string
     type: string
@@ -294,34 +301,34 @@ export const api = {
     sealed: boolean
     quantity: number
     note?: string | null
-  }) => request("/api/spools", { method: "POST", body: json(s) }),
-  deleteSpool: (key: string) => request(`/api/spools/${encodeURIComponent(key)}`, { method: "DELETE" }),
-  deleteTimelapse: (taskId: string) => request(`/api/timelapses/${taskId}`, { method: "DELETE" }),
-  catalog: () => request<CatalogItem[]>("/api/catalog"),
-  filamentColors: () => request<ColorProduct[]>("/api/filament-colors"),
+  }) => request("api/spools", { method: "POST", body: json(s) }),
+  deleteSpool: (key: string) => request(`api/spools/${encodeURIComponent(key)}`, { method: "DELETE" }),
+  deleteTimelapse: (taskId: string) => request(`api/timelapses/${taskId}`, { method: "DELETE" }),
+  catalog: () => request<CatalogItem[]>("api/catalog"),
+  filamentColors: () => request<ColorProduct[]>("api/filament-colors"),
   barcode: (codes: string[]) =>
-    request<BarcodeResult>(`/api/barcode?${codes.map((c) => `code=${encodeURIComponent(c)}`).join("&")}`),
+    request<BarcodeResult>(`api/barcode?${codes.map((c) => `code=${encodeURIComponent(c)}`).join("&")}`),
 
-  tasks: () => request<Task[]>("/api/tasks?limit=2000"),
-  costs: () => request<CostsResponse>("/api/costs"),
-  saveCosts: (c: CostSettings) => request<CostsResponse>("/api/costs", { method: "PUT", body: json(c) }),
+  tasks: () => request<Task[]>("api/tasks?limit=2000"),
+  costs: () => request<CostsResponse>("api/costs"),
+  saveCosts: (c: CostSettings) => request<CostsResponse>("api/costs", { method: "PUT", body: json(c) }),
 
-  auth: () => request<AuthStatus>("/api/auth"),
-  unlock: (password: string) => request<AuthStatus>("/api/auth/login", { method: "POST", body: json({ password }) }),
-  lock: () => request<AuthStatus>("/api/auth/logout", { method: "POST" }),
+  auth: () => request<AuthStatus>("api/auth"),
+  unlock: (password: string) => request<AuthStatus>("api/auth/login", { method: "POST", body: json({ password }) }),
+  lock: () => request<AuthStatus>("api/auth/logout", { method: "POST" }),
 
-  makerworld: (url: string) => request<MwModel>(`/api/makerworld?url=${encodeURIComponent(url)}`),
+  makerworld: (url: string) => request<MwModel>(`api/makerworld?url=${encodeURIComponent(url)}`),
 
-  cloud: () => request<CloudStatus>("/api/cloud"),
+  cloud: () => request<CloudStatus>("api/cloud"),
   cloudLogin: (email: string, password: string) =>
-    request<{ status: "ok" | "verify_code" | "tfa" }>("/api/cloud/login", {
+    request<{ status: "ok" | "verify_code" | "tfa" }>("api/cloud/login", {
       method: "POST",
       body: json({ email, password }),
     }),
   cloudVerify: (code: string) =>
-    request<{ status: "ok" | "verify_code" | "tfa" }>("/api/cloud/verify", { method: "POST", body: json({ code }) }),
-  cloudLogout: () => request("/api/cloud/logout", { method: "POST" }),
+    request<{ status: "ok" | "verify_code" | "tfa" }>("api/cloud/verify", { method: "POST", body: json({ code }) }),
+  cloudLogout: () => request("api/cloud/logout", { method: "POST" }),
   refresh: () =>
-    request<{ refreshed: boolean; retry_in: number; error: string | null }>("/api/refresh", { method: "POST" }),
-  cloudSync: () => request<CloudStatus>("/api/cloud/sync", { method: "POST" }),
+    request<{ refreshed: boolean; retry_in: number; error: string | null }>("api/refresh", { method: "POST" }),
+  cloudSync: () => request<CloudStatus>("api/cloud/sync", { method: "POST" }),
 }

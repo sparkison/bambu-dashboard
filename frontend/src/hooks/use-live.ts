@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 
-import { api, type Printer } from "@/lib/api"
+import { api, type Printer, socketUrl } from "@/lib/api"
 
 /** Subscribes to live printer updates over a WebSocket and keeps the "printers" query fresh. */
 export function useLivePrinters() {
@@ -15,8 +15,7 @@ export function useLivePrinters() {
     let closed = false
 
     const connect = () => {
-      const proto = location.protocol === "https:" ? "wss" : "ws"
-      ws = new WebSocket(`${proto}://${location.host}/ws`)
+      ws = new WebSocket(socketUrl("ws"))
       ws.onopen = () => {
         setLive(true)
         ping = setInterval(() => ws?.readyState === WebSocket.OPEN && ws.send("ping"), 25_000)

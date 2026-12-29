@@ -31,7 +31,7 @@ def printer(**more):
 
 
 def test_what_a_printer_is_doing():
-    assert summary.doing(printer()) == "42%, 1 h 5 min left"
+    assert summary.doing(printer()) == "42%, 1h 5m left"
     assert summary.doing(printer(busy=False, state="FINISH")) == "Free"
     assert summary.doing(printer(connected=False)) == "Offline"
 
@@ -46,11 +46,11 @@ def test_build():
     paused = printer(state="PAUSE", stage="Paused: filament runout")
     result = summary.build([paused], [spool("a", "Black", 90)], tasks, {"expired": True, "expires_at": 5}, NOW)
     assert result["stats"] == [{"label": "P2S", "value": "Paused"}, {"label": "Spools", "value": "1"},
-                               {"label": "Prints in 30 days", "value": "1"}]
+                               {"label": "30-day prints", "value": "1"}]
     assert [n["text"] for n in result["notices"]] == [
         "P2S is paused: filament runout", "The Bambu login has expired. Log in again in Settings.",
         "Running low: PLA Basic Black"]
     assert [r["text"] for r in result["recent"]] == ["Failed: Clip", "Finished: Vase"]
     assert summary.build([], [], [], CLOUD, NOW)["notices"] == []
     off = printer(connected=False, error_message="Disabled")
-    assert [s["label"] for s in summary.build([off], [], [], CLOUD, NOW)["stats"]] == ["Spools", "Prints in 30 days"]
+    assert [s["label"] for s in summary.build([off], [], [], CLOUD, NOW)["stats"]] == ["Spools", "30-day prints"]

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { UnlockForm } from "@/components/unlock-form"
-import type { Printer } from "@/lib/api"
+import { type Printer, socketUrl } from "@/lib/api"
 
 /** Button that opens the printer's camera. Video is only fetched while the dialog is open. */
 export function CameraDialog({ printer }: { printer: Printer }) {
@@ -48,8 +48,7 @@ function CameraView({ serial }: { serial: string }) {
     if (!visible) return
     let done = false
     let url: string | null = null
-    const proto = location.protocol === "https:" ? "wss" : "ws"
-    const ws = new WebSocket(`${proto}://${location.host}/ws/camera/${encodeURIComponent(serial)}`)
+    const ws = new WebSocket(socketUrl(`ws/camera/${encodeURIComponent(serial)}`))
     ws.binaryType = "blob"
     const fail = (message: string) => {
       if (done) return

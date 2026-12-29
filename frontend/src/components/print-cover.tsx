@@ -52,7 +52,7 @@ function Player({ task, title }: { task: Task; title: string }) {
     mutationFn: () => api.deleteTimelapse(task.id),
     onSettled: () => qc.invalidateQueries({ queryKey: ["tasks"] }),
   })
-  const url = `/api/timelapses/${task.id}`
+  const url = `api/timelapses/${task.id}`
 
   if (isLoading) return <div className="aspect-video rounded-lg bg-black" />
   if (locked) {
