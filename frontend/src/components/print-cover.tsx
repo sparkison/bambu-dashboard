@@ -4,7 +4,7 @@ import { useState } from "react"
 
 import { PrintThumbnail } from "@/components/print-thumbnail"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { UnlockForm } from "@/components/unlock-form"
 import { useAuth } from "@/hooks/use-live"
 import { api, type Task } from "@/lib/api"
@@ -37,7 +37,9 @@ export function PrintCover({ task, className }: { task: Task; className?: string
             {formatDate(task.start_time)} · {formatDuration(task.cost.hours * 60)}
           </DialogDescription>
         </DialogHeader>
-        <Player task={task} title={title} />
+        <DialogBody>
+          <Player task={task} title={title} />
+        </DialogBody>
       </DialogContent>
     </Dialog>
   )

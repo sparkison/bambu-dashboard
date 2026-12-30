@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import type { Scan } from "@/lib/barcode"
 
 const loadDecoder = () => import("@/lib/barcode")
@@ -69,19 +69,21 @@ export function BarcodeScanButton({
             <DialogTitle>Scan barcode</DialogTitle>
             <DialogDescription>Point the camera at the barcode on the box label.</DialogDescription>
           </DialogHeader>
-          {live && (
-            <LiveScanner
-              isKnown={isKnown}
-              onScan={(scan) => {
-                setLive(false)
-                onScan(scan)
-              }}
-              onPhoto={() => {
-                setLive(false)
-                fileRef.current?.click()
-              }}
-            />
-          )}
+          <DialogBody>
+            {live && (
+              <LiveScanner
+                isKnown={isKnown}
+                onScan={(scan) => {
+                  setLive(false)
+                  onScan(scan)
+                }}
+                onPhoto={() => {
+                  setLive(false)
+                  fileRef.current?.click()
+                }}
+              />
+            )}
+          </DialogBody>
         </DialogContent>
       </Dialog>
     </>

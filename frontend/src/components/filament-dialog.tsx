@@ -6,7 +6,7 @@ import { PrintThumbnail } from "@/components/print-thumbnail"
 import { PrintTitle } from "@/components/print-title"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Progress } from "@/components/ui/progress"
 import { useSpools, useTasks } from "@/hooks/use-live"
 import type { Spool } from "@/lib/api"
@@ -37,13 +37,15 @@ export function FilamentDialog({
   return (
     <Dialog>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
-        <FilamentVase colors={colors} name={name} className="mx-auto size-48 rounded-2xl [&>span:first-child]:blur-sm" />
-        <DialogHeader className="items-center gap-1 text-center">
-          <DialogTitle className="text-xl">{colorName ?? name}</DialogTitle>
-          <DialogDescription>{[colorName ? name : spools[0].type, code].filter(Boolean).join(" · ")}</DialogDescription>
-        </DialogHeader>
-        <Details colors={colors} spools={spools} where={where} />
+      <DialogContent className="sm:max-w-md">
+        <DialogBody className="-mt-4 pt-4">
+          <FilamentVase colors={colors} name={name} className="mx-auto size-48 rounded-2xl [&>span:first-child]:blur-sm" />
+          <DialogHeader className="items-center gap-1 text-center">
+            <DialogTitle className="text-xl">{colorName ?? name}</DialogTitle>
+            <DialogDescription>{[colorName ? name : spools[0].type, code].filter(Boolean).join(" · ")}</DialogDescription>
+          </DialogHeader>
+          <Details colors={colors} spools={spools} where={where} />
+        </DialogBody>
       </DialogContent>
     </Dialog>
   )

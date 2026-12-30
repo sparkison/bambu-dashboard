@@ -7,6 +7,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -89,51 +90,53 @@ export function CloudLoginDialog({
                 : "Enter the code from your authenticator app."}
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={submit} className="flex flex-col gap-4">
-          {step === "credentials" ? (
-            <>
+        <form onSubmit={submit} className="contents">
+          <DialogBody>
+            {step === "credentials" ? (
+              <>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="bambu-email">Email</Label>
+                  <Input
+                    id="bambu-email"
+                    type="email"
+                    autoComplete="username"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </div>
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="bambu-password">Password</Label>
+                  <Input
+                    id="bambu-password"
+                    type="password"
+                    autoComplete="current-password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                </div>
+              </>
+            ) : (
               <div className="flex flex-col gap-2">
-                <Label htmlFor="bambu-email">Email</Label>
+                <Label htmlFor="bambu-code">Code</Label>
                 <Input
-                  id="bambu-email"
-                  type="email"
-                  autoComplete="username"
+                  id="bambu-code"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  autoFocus
                   required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
                 />
               </div>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="bambu-password">Password</Label>
-                <Input
-                  id="bambu-password"
-                  type="password"
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
-            </>
-          ) : (
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="bambu-code">Code</Label>
-              <Input
-                id="bambu-code"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                autoFocus
-                required
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-              />
-            </div>
-          )}
-          {error && (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
+            )}
+            {error && (
+              <Alert variant="destructive">
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+          </DialogBody>
           <DialogFooter>
             {step !== "credentials" && (
               <Button type="button" variant="ghost" onClick={reset}>

@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -71,37 +72,39 @@ function PrinterForm({ draft, onDone }: { draft: PrinterDraft; onDone: () => voi
 
   return (
     <form
-      className="flex flex-col gap-4"
+      className="contents"
       onSubmit={(e) => {
         e.preventDefault()
         save.mutate()
       }}
     >
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="p-serial">Serial number</Label>
-        <Input id="p-serial" required disabled={!draft.isNew} value={serial} onChange={(e) => setSerial(e.target.value)} />
-      </div>
-      <div className="grid grid-cols-2 gap-3">
+      <DialogBody>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="p-name">Name</Label>
-          <Input id="p-name" value={name} onChange={(e) => setName(e.target.value)} />
+          <Label htmlFor="p-serial">Serial number</Label>
+          <Input id="p-serial" required disabled={!draft.isNew} value={serial} onChange={(e) => setSerial(e.target.value)} />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="p-name">Name</Label>
+            <Input id="p-name" value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="p-host">IP address</Label>
+            <Input id="p-host" placeholder="Auto-discovered" value={host} onChange={(e) => setHost(e.target.value)} />
+          </div>
         </div>
         <div className="flex flex-col gap-2">
-          <Label htmlFor="p-host">IP address</Label>
-          <Input id="p-host" placeholder="Auto-discovered" value={host} onChange={(e) => setHost(e.target.value)} />
+          <Label htmlFor="p-code">Access code</Label>
+          <Input
+            id="p-code"
+            autoComplete="off"
+            placeholder={draft.hasAccessCode ? "Unchanged" : "8 characters"}
+            required={!draft.hasAccessCode}
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+          />
         </div>
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="p-code">Access code</Label>
-        <Input
-          id="p-code"
-          autoComplete="off"
-          placeholder={draft.hasAccessCode ? "Unchanged" : "8 characters"}
-          required={!draft.hasAccessCode}
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-        />
-      </div>
+      </DialogBody>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onDone}>
           Cancel

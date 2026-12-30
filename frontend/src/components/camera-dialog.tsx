@@ -2,7 +2,7 @@ import { Lock, Maximize, RotateCw, Video, VideoOff } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { UnlockForm } from "@/components/unlock-form"
 import { type Printer, socketUrl } from "@/lib/api"
 
@@ -22,7 +22,9 @@ export function CameraDialog({ printer }: { printer: Printer }) {
             {printer.busy && printer.job.percent != null ? `Printing · ${printer.job.percent}%` : "Live camera"}
           </DialogDescription>
         </DialogHeader>
-        <CameraView serial={printer.serial} />
+        <DialogBody>
+          <CameraView serial={printer.serial} />
+        </DialogBody>
       </DialogContent>
     </Dialog>
   )

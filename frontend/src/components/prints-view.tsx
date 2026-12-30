@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -384,34 +384,35 @@ function SelectionDialog({
               : "Totals for the selected prints."}
           </DialogDescription>
         </DialogHeader>
-
-        <div className="rounded-lg bg-muted/50 p-4">
-          <div className="text-xs text-muted-foreground">Total cost</div>
-          <div className="text-3xl font-semibold tabular-nums">{formatMoney(sum.cost, currency)}</div>
-          <div className="mt-1 text-sm text-muted-foreground tabular-nums">
-            Filament {formatMoney(sum.filament, currency)} · Machine {formatMoney(sum.machine, currency)}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <MiniStat icon={Clock} label="Print time" value={formatDuration(sum.hours * 60)} />
-          <MiniStat icon={Weight} label="Filament used" value={formatGrams(sum.grams)} />
-        </div>
-
-        {filaments.length > 0 && (
-          <>
-            <Separator />
-            <div className="flex max-h-56 flex-col gap-2 overflow-y-auto">
-              {filaments.map((f) => (
-                <div key={f.key} className="flex items-center gap-3 text-sm">
-                  <FilamentSwatch colors={[f.color]} name={f.name} className="size-5" />
-                  <span className="min-w-0 flex-1 truncate">{f.name}</span>
-                  <span className="text-muted-foreground tabular-nums">{formatGrams(f.grams)}</span>
-                </div>
-              ))}
+        <DialogBody>
+          <div className="rounded-lg bg-muted/50 p-4">
+            <div className="text-xs text-muted-foreground">Total cost</div>
+            <div className="text-3xl font-semibold tabular-nums">{formatMoney(sum.cost, currency)}</div>
+            <div className="mt-1 text-sm text-muted-foreground tabular-nums">
+              Filament {formatMoney(sum.filament, currency)} · Machine {formatMoney(sum.machine, currency)}
             </div>
-          </>
-        )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <MiniStat icon={Clock} label="Print time" value={formatDuration(sum.hours * 60)} />
+            <MiniStat icon={Weight} label="Filament used" value={formatGrams(sum.grams)} />
+          </div>
+
+          {filaments.length > 0 && (
+            <>
+              <Separator />
+              <div className="flex max-h-56 flex-col gap-2 overflow-y-auto">
+                {filaments.map((f) => (
+                  <div key={f.key} className="flex items-center gap-3 text-sm">
+                    <FilamentSwatch colors={[f.color]} name={f.name} className="size-5" />
+                    <span className="min-w-0 flex-1 truncate">{f.name}</span>
+                    <span className="text-muted-foreground tabular-nums">{formatGrams(f.grams)}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </DialogBody>
       </DialogContent>
     </Dialog>
   )

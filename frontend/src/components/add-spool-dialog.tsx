@@ -9,6 +9,7 @@ import { FilamentSwatch } from "@/components/filament-swatch"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -37,7 +38,7 @@ const TYPES = ["PLA", "PETG", "ABS", "ASA", "TPU", "PA", "PC", "PET", "Support"]
 export function AddSpoolDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Add spools</DialogTitle>
           <DialogDescription>
@@ -171,139 +172,139 @@ function AddSpoolForm({ onDone }: { onDone: () => void }) {
 
   return (
     <form
-      className="flex flex-col gap-5"
+      className="contents"
       onSubmit={(e) => {
         e.preventDefault()
         if (ready) add.mutate()
       }}
     >
       {/* 1. Identify from the box */}
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="spool-code">From the box label</Label>
-        <div className="flex gap-2">
-          <Input
-            id="spool-code"
-            placeholder="Barcode, filament code (10101) or SKU"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault()
-                runLookup([code])
-              }
+      <DialogBody className="gap-5">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="spool-code">From the box label</Label>
+          <div className="flex gap-2">
+            <Input
+              id="spool-code"
+              placeholder="Barcode, filament code (10101) or SKU"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault()
+                  runLookup([code])
+                }
+              }}
+              autoComplete="off"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label="Look up"
+              disabled={!code.trim() || lookup.isPending || reading}
+              onClick={() => runLookup([code])}
+            >
+              {lookup.isPending ? <Loader2 className="animate-spin" /> : <Search />}
+            </Button>
+            <BarcodeScanButton onScan={onScan} isKnown={isKnown} />
+          </div>
+          {reading ? (
+            <p className="flex items-center gap-2 rounded-md bg-muted/60 px-3 py-2 text-sm text-muted-foreground">
+              <Loader2 className="size-4 animate-spin" /> Reading the SKU off the label…
+            </p>
+          ) : (
+            result && <LookupResult result={result} />
+          )}
+        </div>
+
+        {/* 2. Product and color */}
+        <div className="flex flex-col gap-2">
+          <Label>Product</Label>
+          <ProductPicker
+            groups={byType}
+            value={isCustom ? CUSTOM : productId}
+            placeholder={isLoading ? "Loading…" : "Choose a filament"}
+            onChange={(v) => {
+              setProductId(v)
+              setColorCode("")
+              setSearch("")
             }}
-            autoComplete="off"
           />
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            aria-label="Look up"
-            disabled={!code.trim() || lookup.isPending || reading}
-            onClick={() => runLookup([code])}
-          >
-            {lookup.isPending ? <Loader2 className="animate-spin" /> : <Search />}
-          </Button>
-          <BarcodeScanButton onScan={onScan} isKnown={isKnown} />
         </div>
-        {reading ? (
-          <p className="flex items-center gap-2 rounded-md bg-muted/60 px-3 py-2 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" /> Reading the SKU off the label…
-          </p>
-        ) : (
-          result && <LookupResult result={result} />
+
+        {product && !isCustom && (
+          <ColorPicker product={product} value={colorCode} onChange={setColorCode} search={search} onSearch={setSearch} />
         )}
-      </div>
 
-      {/* 2. Product and color */}
-      <div className="flex flex-col gap-2">
-        <Label>Product</Label>
-        <ProductPicker
-          groups={byType}
-          value={isCustom ? CUSTOM : productId}
-          placeholder={isLoading ? "Loading…" : "Choose a filament"}
-          onChange={(v) => {
-            setProductId(v)
-            setColorCode("")
-            setSearch("")
-          }}
-        />
-      </div>
+        {isCustom && (
+          <div className="grid grid-cols-[1fr_7rem_4.5rem] gap-3">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="spool-name">Name</Label>
+              <Input
+                id="spool-name"
+                placeholder="e.g. eSun PLA+ Red"
+                value={customName}
+                onChange={(e) => setCustomName(e.target.value)}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label>Material</Label>
+              <Select value={customType} onValueChange={setCustomType}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {TYPES.map((t) => (
+                    <SelectItem key={t} value={t}>
+                      {t}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="spool-color">Color</Label>
+              <Input
+                id="spool-color"
+                type="color"
+                className="h-9 w-full cursor-pointer p-1"
+                value={customColor}
+                onChange={(e) => setCustomColor(e.target.value)}
+              />
+            </div>
+          </div>
+        )}
 
-      {product && !isCustom && (
-        <ColorPicker product={product} value={colorCode} onChange={setColorCode} search={search} onSearch={setSearch} />
-      )}
-
-      {isCustom && (
-        <div className="grid grid-cols-[1fr_7rem_4.5rem] gap-3">
+        {/* 3. How many */}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <div className="flex flex-col gap-2">
-            <Label htmlFor="spool-name">Name</Label>
+            <Label htmlFor="spool-weight">Weight (g)</Label>
             <Input
-              id="spool-name"
-              placeholder="e.g. eSun PLA+ Red"
-              value={customName}
-              onChange={(e) => setCustomName(e.target.value)}
+              id="spool-weight"
+              type="number"
+              min={1}
+              value={weight}
+              onChange={(e) => setWeight(Number(e.target.value))}
             />
           </div>
           <div className="flex flex-col gap-2">
-            <Label>Material</Label>
-            <Select value={customType} onValueChange={setCustomType}>
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {TYPES.map((t) => (
-                  <SelectItem key={t} value={t}>
-                    {t}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="spool-color">Color</Label>
+            <Label htmlFor="spool-qty">Quantity</Label>
             <Input
-              id="spool-color"
-              type="color"
-              className="h-9 w-full cursor-pointer p-1"
-              value={customColor}
-              onChange={(e) => setCustomColor(e.target.value)}
+              id="spool-qty"
+              type="number"
+              min={1}
+              max={50}
+              value={quantity}
+              onChange={(e) => setQuantity(Number(e.target.value))}
             />
           </div>
+          <div className="col-span-2 flex items-center gap-2 sm:col-span-1 sm:mt-6">
+            <Switch id="spool-sealed" checked={sealed} onCheckedChange={setSealed} />
+            <Label htmlFor="spool-sealed">Still sealed</Label>
+          </div>
         </div>
-      )}
-
-      {/* 3. How many */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="spool-weight">Weight (g)</Label>
-          <Input
-            id="spool-weight"
-            type="number"
-            min={1}
-            value={weight}
-            onChange={(e) => setWeight(Number(e.target.value))}
-          />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="spool-qty">Quantity</Label>
-          <Input
-            id="spool-qty"
-            type="number"
-            min={1}
-            max={50}
-            value={quantity}
-            onChange={(e) => setQuantity(Number(e.target.value))}
-          />
-        </div>
-        <div className="col-span-2 flex items-center gap-2 sm:col-span-1 sm:mt-6">
-          <Switch id="spool-sealed" checked={sealed} onCheckedChange={setSealed} />
-          <Label htmlFor="spool-sealed">Still sealed</Label>
-        </div>
-      </div>
-
-      {/* pinned so Add stays visible while the color list scrolls on short screens */}
-      <DialogFooter className="sticky -bottom-4 z-10 bg-popover">
+      </DialogBody>
+      <DialogFooter>
         <Button type="button" variant="outline" onClick={onDone}>
           Cancel
         </Button>
